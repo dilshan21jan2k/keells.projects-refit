@@ -1,0 +1,451 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Dashboard &middot; MoonShot</title>
+  <link rel="stylesheet" href="css/style.css" />
+</head>
+<body data-page="home" data-title="" data-subtitle="">
+  <div class="app">
+    <div id="sidebar-mount"></div>
+    <main class="main">
+      <div id="header-mount"></div>
+      <div class="content">
+
+        <div class="dash" id="dash">
+
+          <!-- ===== top row: 5 status cards + live clock/date ===== -->
+          <div class="dash__statrow" id="dash-statrow">
+            <div class="sq" data-key="progress" tabindex="0" role="button">
+              <div class="sq__top"><span class="sq__icon bg-info"></span><span class="sq__spark" data-spark="info"></span></div>
+              <div class="sq__val" id="st-progress">0</div>
+              <div class="sq__label">In Progress</div>
+            </div>
+            <div class="sq" data-key="completed" tabindex="0" role="button">
+              <div class="sq__top"><span class="sq__icon bg-success"></span><span class="sq__spark" data-spark="success"></span></div>
+              <div class="sq__val" id="st-completed">0</div>
+              <div class="sq__label">Completed</div>
+            </div>
+            <div class="sq" data-key="handed" tabindex="0" role="button">
+              <div class="sq__top"><span class="sq__icon bg-handed"></span><span class="sq__spark" data-spark="handed"></span></div>
+              <div class="sq__val" id="st-handed">0</div>
+              <div class="sq__label">Handed Over</div>
+            </div>
+            <div class="sq" data-key="hold" tabindex="0" role="button">
+              <div class="sq__top"><span class="sq__icon bg-warn"></span><span class="sq__spark" data-spark="warn"></span></div>
+              <div class="sq__val" id="st-hold">0</div>
+              <div class="sq__label">On Hold</div>
+            </div>
+            <div class="sq" data-key="pipeline" tabindex="0" role="button">
+              <div class="sq__top"><span class="sq__icon bg-neutral"></span><span class="sq__spark" data-spark="neutral"></span></div>
+              <div class="sq__val" id="st-pipeline">0</div>
+              <div class="sq__label">In Pipeline</div>
+            </div>
+
+            <div class="dash-clock" id="dash-clock">
+              <div class="dash-clock__time" id="clk-time">--:--<span id="clk-sec">:--</span> <em id="clk-ampm"></em></div>
+              <div class="dash-clock__date" id="clk-date">&mdash;</div>
+            </div>
+          </div>
+
+          <!-- ===== second row ===== -->
+          <div class="dash__row2">
+
+            <!-- overall completion gauge (full donut) -->
+            <div class="card dash-card dash-gauge" id="dash-gauge">
+              <div class="dash-card__head dash-card__head--center"><h2 class="dash-gauge__title">Overall<br>Completion</h2></div>
+              <div class="dgauge__mid">
+              <div class="dgauge__wrap">
+                <svg class="dgauge__svg" viewBox="0 0 200 200" aria-hidden="true">
+                  <defs>
+                    <linearGradient id="gaugeGrad" x1="0" y1="0" x2="1" y2="0">
+                      <stop offset="0%"   stop-color="#09523f"/>
+                      <stop offset="100%" stop-color="#60bb47"/>
+                    </linearGradient>
+                  </defs>
+                  <circle class="dgauge__track" cx="100" cy="100" r="80"/>
+                  <circle class="dgauge__fill" id="gauge-fill" cx="100" cy="100" r="80"/>
+                </svg>
+                <div class="dgauge__center">
+                  <div class="dgauge__pct" id="gauge-pct">0<span>%</span></div>
+                </div>
+              </div>
+              </div>
+              <div class="dgauge__summary">
+                <div class="dgauge__sumitem"><span class="dgauge__sumn" id="gauge-total-n">0</span><span class="dgauge__sumk">Total outlets</span></div>
+                <div class="dgauge__sumdiv"></div>
+                <div class="dgauge__sumitem"><span class="dgauge__sumn dgauge__sumn--green" id="gauge-handed-n">0</span><span class="dgauge__sumk">Handed over</span></div>
+              </div>
+            </div>
+
+            <!-- tranche completion -->
+            <div class="card dash-card dash-tranche" id="dash-tranche">
+              <div class="dash-card__head dash-card__head--center"><h2>Tranche Completion</h2></div>
+              <div class="dtranche__list" id="dtranche-list"></div>
+              <div class="dtranche__foot" id="tranche-hint">across 4 tranches</div>
+            </div>
+
+            <!-- right column: system update notes (top) + upcoming tasks (bottom) -->
+            <div class="dash__rightcol">
+
+              <div class="card dash-card dash-unotes" id="dash-unotes" role="button" tabindex="0" title="View the full month">
+                <div class="dash-card__head">
+                  <h2>System Update Notes</h2>
+                  <span class="dash-unotes__count" id="unotes-count"></span>
+                </div>
+                <div class="dash-unotes__list" id="unotes-list">
+                  <div class="dash-unotes__empty">Loading&hellip;</div>
+                </div>
+              </div>
+
+              <div class="card dash-card dash-upnext" id="dash-upnext">
+                <div class="dash-upnext__head">
+                  <div class="dash-upnext__title">Upcoming Tasks in Next 10 Days</div>
+                  <span class="dash-upnext__count" id="upnext-count"></span>
+                </div>
+                <div class="dash-upnext__stage" id="upnext-stage">
+                  <div class="dash-upnext__empty">Loading upcoming tasks&hellip;</div>
+                </div>
+                <div class="dash-upnext__foot">
+                  <div class="dash-upnext__dots" id="upnext-dots"></div>
+                  <div class="dash-upnext__bar"><span id="upnext-prog"></span></div>
+                </div>
+              </div>
+
+            </div>
+
+          </div>
+        </div>
+
+        <!-- ===== shared dashboard popup (blurs content, sidebar stays an island) ===== -->
+        <div class="dpop" id="dpop" hidden>
+          <div class="dpop__card" id="dpop-card">
+            <button class="dpop__close" id="dpop-close" aria-label="Close">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><line x1="6" y1="6" x2="18" y2="18"/><line x1="18" y1="6" x2="6" y2="18"/></svg>
+            </button>
+            <div class="dpop__body" id="dpop-body"></div>
+          </div>
+        </div>
+
+      </div>
+    </main>
+  </div>
+
+  <script src="js/layout.js"></script>
+  <script type="module">
+    import { listenOutlets, listenAllTasks, listenUpdateNotes, deleteUpdateNote, currentUserName } from './js/db.js';
+    import { trancheList } from './js/constants.js';
+    import { outletColor } from './js/ui.js';
+
+    /* ---------- helpers ---------- */
+    const MONTHS = ['January','February','March','April','May','June','July','August','September','October','November','December'];
+    const DOW    = ['Sunday','Monday','Tuesday','Wednesday','Thursday','Friday','Saturday'];
+    const $ = id => document.getElementById(id);
+    const esc = s => String(s==null?'':s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+    const plain = h => { const d=document.createElement('div'); d.innerHTML=h||''; return (d.textContent||'').replace(/\s+/g,' ').trim(); };
+    const pad = n => String(n).padStart(2,'0');
+    const iso = d => `${d.getFullYear()}-${pad(d.getMonth()+1)}-${pad(d.getDate())}`;
+    const parse = s => { if(!s) return null; const x=new Date(s+'T00:00:00'); return isNaN(x)?null:x; };
+    const ord = n => { const s=['th','st','nd','rd'], v=n%100; return n+(s[(v-20)%10]||s[v]||s[0]); };
+
+    const today = new Date(); today.setHours(0,0,0,0);
+    const todayISO = iso(today);
+
+    /* status-card meta */
+    const SVG = {
+      progress:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 2v4"/><path d="m16.2 7.8 2.9-2.9"/><path d="M18 12h4"/><path d="m16.2 16.2 2.9 2.9"/><path d="M12 18v4"/><path d="m4.9 19.1 2.9-2.9"/><path d="M2 12h4"/><path d="m4.9 4.9 2.9 2.9"/></svg>',
+      completed:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M22 11.08V12a10 10 0 1 1-5.93-9.14"/><polyline points="22 4 12 14.01 9 11.01"/></svg>',
+      handover:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 8a2 2 0 0 0-1-1.73l-7-4a2 2 0 0 0-2 0l-7 4A2 2 0 0 0 3 8v8a2 2 0 0 0 1 1.73l7 4a2 2 0 0 0 2 0l7-4A2 2 0 0 0 21 16Z"/><path d="m3.3 7 8.7 5 8.7-5"/><path d="M12 22V12"/></svg>',
+      hold:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><line x1="10" x2="10" y1="15" y2="9"/><line x1="14" x2="14" y1="15" y2="9"/></svg>',
+      pipeline:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><polyline points="12 6 12 12 16 14"/></svg>'
+    };
+    const STATUS_META = {
+      progress:{ key:'In Progress',  label:'In Progress',  icon:SVG.progress,  bg:'bg-info' },
+      completed:{ key:'Completed',   label:'Completed',    icon:SVG.completed, bg:'bg-success' },
+      handed:{    key:'Handed Over', label:'Handed Over',  icon:SVG.handover,  bg:'bg-handed' },
+      hold:{      key:'On Hold',     label:'On Hold',      icon:SVG.hold,      bg:'bg-warn' },
+      pipeline:{  key:'In Pipeline', label:'In Pipeline',  icon:SVG.pipeline,  bg:'bg-neutral' }
+    };
+    const sr = $('dash-statrow');
+    Object.entries(STATUS_META).forEach(([k,m]) => sr.querySelector(`[data-key="${k}"] .sq__icon`).innerHTML = m.icon);
+
+    /* decorative spark bars */
+    function spark(seed){ const base=[42,60,50,76,56,88,66]; return base.map((h,i)=>`<i style="height:${Math.max(22,(h+(seed*7+i*5)%26)-8)}%"></i>`).join(''); }
+    document.querySelectorAll('.sq__spark').forEach((el,i)=> el.innerHTML = spark(i+1));
+
+    /* greeting → header title */
+    function currentGreeting(){
+      const h=new Date().getHours(); const g = h<12?'Good morning':h<17?'Good afternoon':'Good evening';
+      let name=''; try { name=(localStorage.getItem('rf_first')||(localStorage.getItem('rf_displayName')||'').split(/\s+/)[0]||'').trim(); }catch(_){}
+      return name?`${g}, ${name}`:g;
+    }
+    document.addEventListener('DOMContentLoaded', () => { const h1=document.querySelector('.header__titles h1'); if(h1) h1.textContent=currentGreeting(); });
+
+    /* live clock + date */
+    function tickClock(){
+      const n=new Date(); let h=n.getHours(); const ampm=h>=12?'PM':'AM'; h=h%12||12;
+      $('clk-time').firstChild.nodeValue=`${h}:${pad(n.getMinutes())}`;
+      $('clk-sec').textContent=`:${pad(n.getSeconds())}`; $('clk-ampm').textContent=ampm;
+      $('clk-date').textContent=`${DOW[n.getDay()]}, ${ord(n.getDate())} ${MONTHS[n.getMonth()].slice(0,3)} ${n.getFullYear()}`;
+    }
+    tickClock(); setInterval(tickClock,1000);
+
+    /* ---------- live state ---------- */
+    let outlets=[], outletMap={}, allTasks=[];
+    const cnt = s => outlets.filter(o=>o.status===s).length;
+
+    /* count-up animation */
+    function animateNumber(el, target, fmt){
+      const from=parseInt(el.dataset.v||'0',10)||0, start=performance.now(), dur=700;
+      (function step(now){ const k=Math.min(1,(now-start)/dur), e=1-Math.pow(1-k,3); const v=Math.round(from+(target-from)*e);
+        el.innerHTML=fmt?fmt(v):v; if(k<1) requestAnimationFrame(step); else el.dataset.v=target; })(start);
+    }
+
+    /* ---------- full donut ---------- */
+    const R=80, CIRC=2*Math.PI*R;
+    function setGauge(pct){
+      pct=Math.max(0,Math.min(100,pct)); const fill=$('gauge-fill');
+      fill.style.strokeDasharray=CIRC; fill.style.strokeDashoffset=CIRC*(1-pct/100);
+      animateNumber($('gauge-pct'), pct, v=>`${v}<span>%</span>`);
+    }
+    function donutSVG(pct, size, sw){
+      const r=(size-sw)/2-1, c=size/2, circ=2*Math.PI*r, off=circ*(1-Math.max(0,Math.min(100,pct))/100);
+      return `<svg viewBox="0 0 ${size} ${size}" class="ddonut" aria-hidden="true">
+        <circle class="ddonut__track" cx="${c}" cy="${c}" r="${r}" style="stroke-width:${sw}"/>
+        <circle class="ddonut__fill" cx="${c}" cy="${c}" r="${r}" style="stroke-width:${sw};stroke-dasharray:${circ};stroke-dashoffset:${off};transform:rotate(-90deg);transform-origin:${c}px ${c}px"/>
+      </svg>`;
+    }
+
+    /* ---------- tranche ---------- */
+    function trancheStat(t){ const list=outlets.filter(o=>Number(o.tranche)===t);
+      const total=list.length, handed=list.filter(o=>o.status==='Handed Over').length;
+      return { total, handed, pct: total?Math.round(handed/total*100):0 }; }
+    function renderTranche(){
+      const host=$('dtranche-list');
+      const ts=trancheList(outlets);
+      $('tranche-hint').textContent=`${outlets.length} outlet${outlets.length===1?'':'s'} across ${ts.length} tranche${ts.length===1?'':'s'}`;
+      host.classList.toggle('is-scroll', ts.length>5);
+      host.innerHTML=ts.map(t=>{ const s=trancheStat(t);
+        return `<div class="dtranche">
+            <div class="dtranche__top">
+              <span class="dtranche__name">Tranche ${t} <span class="dtranche__cnt">${s.handed}/${s.total}</span></span>
+              <span class="dtranche__pct">${s.pct}%</span>
+            </div>
+            <div class="dtranche__track"><span style="width:0%" data-w="${s.pct}"></span></div>
+          </div>`; }).join('');
+      requestAnimationFrame(()=>host.querySelectorAll('.dtranche__track span').forEach(s=>s.style.width=s.dataset.w+'%'));
+    }
+
+    /* ---------- stats + gauge ---------- */
+    function renderStats(){
+      const N=outlets.length, handed=cnt('Handed Over');
+      animateNumber($('st-progress'),cnt('In Progress'));
+      animateNumber($('st-completed'),cnt('Completed'));
+      animateNumber($('st-handed'),handed);
+      animateNumber($('st-hold'),cnt('On Hold'));
+      animateNumber($('st-pipeline'),cnt('In Pipeline'));
+      setGauge(N?Math.round(handed/N*100):0);
+      $('gauge-total-n').textContent=N;
+      $('gauge-handed-n').textContent=handed;
+    }
+
+    /* ---------- shared popup ---------- */
+    function openPop(html, cls){
+      const p=$('dpop'); $('dpop-body').innerHTML=html;
+      $('dpop-card').className='dpop__card'+(cls?' '+cls:'');
+      p.hidden=false; requestAnimationFrame(()=>p.classList.add('open'));
+    }
+    function closePop(){ const p=$('dpop'); p.classList.remove('open'); setTimeout(()=>{ p.hidden=true; $('dpop-body').innerHTML=''; },220); }
+    $('dpop-close').addEventListener('click', e=>{ e.stopPropagation(); closePop(); });
+    $('dpop').addEventListener('click', e=>{ if(e.target===$('dpop')) closePop(); });
+    document.addEventListener('keydown', e=>{ if(e.key==='Escape' && !$('dpop').hidden) closePop(); });
+    /* delete a note from its row in the expanded view (removes from the database) */
+    $('dpop-body').addEventListener('click', e=>{
+      const btn=e.target.closest('.unote__del'); if(!btn) return;
+      e.stopPropagation();
+      const id=btn.dataset.id; if(!id) return;
+      const target=noteList.find(n=>n.id===id);
+      if(target && !isMyNote(target)) return;   // only the author may delete their own note
+      const row=btn.closest('.unote'); if(row){ row.style.opacity='.4'; row.style.pointerEvents='none'; }
+      noteList=noteList.filter(n=>n.id!==id);   // optimistic; the live listener will confirm
+      deleteUpdateNote(id);
+      renderUnotes();
+    });
+
+    /* popup content builders */
+    function statusPopHTML(metaKey){
+      const m=STATUS_META[metaKey], N=outlets.length, c=cnt(m.key), pct=N?Math.round(c/N*100):0;
+      const names=outlets.filter(o=>o.status===m.key).map(o=>o.name).filter(Boolean);
+      return `<div class="pop-stat">
+        <span class="pop-stat__icon ${m.bg}">${m.icon}</span>
+        <div class="pop-stat__val">${c}</div>
+        <div class="pop-stat__label">${esc(m.label)}</div>
+        <div class="pop-stat__sub">${c} of ${N} outlet${N===1?'':'s'} &middot; ${pct}%</div>
+        ${names.length?`<div class="pop-stat__outlets">
+          <div class="pop-stat__outlets-h">Outlet${names.length===1?'':'s'} in this status</div>
+          <div class="pop-stat__outlets-list">${names.map(esc).join(', ')}</div>
+        </div>`:''}
+      </div>`;
+    }
+    function overallPopHTML(){
+      const N=outlets.length, handed=cnt('Handed Over'), pct=N?Math.round(handed/N*100):0;
+      return `<h3 class="pop__title">Overall Completion</h3>
+        <div class="pop-overall">
+          <div class="pop-overall__donut">${donutSVG(pct,240,26)}
+            <div class="pop-overall__center"><div class="pop-overall__pct">${pct}<span>%</span></div></div>
+          </div>
+          <div class="dgauge__summary">
+            <div class="dgauge__sumitem"><span class="dgauge__sumn">${N}</span><span class="dgauge__sumk">Total outlets</span></div>
+            <div class="dgauge__sumdiv"></div>
+            <div class="dgauge__sumitem"><span class="dgauge__sumn dgauge__sumn--green">${handed}</span><span class="dgauge__sumk">Handed over</span></div>
+          </div>
+        </div>`;
+    }
+    function tranchePopHTML(){
+      const ts=trancheList(outlets);
+      return `<h3 class="pop__title">Tranche Completion</h3>
+        <div class="pop-tranche">`+ts.map(t=>{ const s=trancheStat(t);
+          return `<div class="dtranche">
+            <div class="dtranche__top">
+              <span class="dtranche__name">Tranche ${t} <span class="dtranche__cnt">${s.handed}/${s.total}</span></span>
+              <span class="dtranche__pct">${s.pct}%</span>
+            </div>
+            <div class="dtranche__track"><span style="width:${s.pct}%"></span></div>
+          </div>`; }).join('')+`</div>
+        <div class="pop-tranche__foot">${outlets.length} outlets across ${ts.length} tranche${ts.length===1?'':'s'}</div>`;
+    }
+    function notesPopHTML(){
+      const all=notesWithin(31);
+      return `<h3 class="pop__title">System Update Notes</h3>
+        <div class="pop__sub">Activity over the past month</div>
+        <div class="pop-notes">${all.length?all.map(n=>noteRow(n,true)).join(''):`<div class="dash-unotes__empty">No updates in the past month.</div>`}</div>`;
+    }
+
+    /* wire card clicks */
+    Object.keys(STATUS_META).forEach(k=>{
+      const el=sr.querySelector(`[data-key="${k}"]`);
+      const open=()=>openPop(statusPopHTML(k),'dpop__card--stat');
+      el.addEventListener('click', open);
+      el.addEventListener('keydown', e=>{ if(e.key==='Enter'||e.key===' '){ e.preventDefault(); open(); } });
+    });
+    function wireOpen(id, fn){ const el=$(id);
+      el.addEventListener('click', fn);
+      el.addEventListener('keydown', e=>{ if(e.key==='Enter'||e.key===' '){ e.preventDefault(); fn(); } });
+    }
+    wireOpen('dash-unotes', ()=>openPop(notesPopHTML(),'dpop__card--notes'));
+
+    /* ---------- System Update Notes ---------- */
+    const noteMs = at => { if(!at) return Date.now();
+      if(typeof at.toMillis==='function') return at.toMillis();
+      if(typeof at.seconds==='number') return at.seconds*1000;
+      if(at instanceof Date) return at.getTime();
+      const t=Date.parse(at); return isNaN(t)?Date.now():t; };
+    function relTime(ms){
+      const s=Math.max(0,Math.floor((Date.now()-ms)/1000));
+      if(s<45) return 'just now';
+      if(s<90) return '1 min ago';
+      const m=Math.floor(s/60); if(m<60) return `${m} min ago`;
+      const h=Math.floor(m/60); if(h<24) return `${h}h ago`;
+      const d=Math.floor(h/24); if(d<7) return `${d}d ago`;
+      const w=Math.floor(d/7); if(d<31) return `${w}w ago`;
+      return new Date(ms).toLocaleDateString();
+    }
+    const initials = nm => (plain(nm)||'?').split(/\s+/).filter(Boolean).slice(0,2).map(w=>w[0]).join('').toUpperCase() || '?';
+    const shortName = nm => { const p=(plain(nm)||'').split(/\s+/).filter(Boolean);
+      return p.length>1 ? `${p[0]} ${p[p.length-1][0].toUpperCase()}.` : (p[0]||'Someone'); };
+    const noteHue = nm => { let h=0; const s=String(nm||''); for(let i=0;i<s.length;i++) h=(h*31+s.charCodeAt(i))>>>0; return h%360; };
+    function avatarHTML(n){
+      if(n.avatar && window.rfAvatar){ try { return `<span class="unote__av unote__av--img">${window.rfAvatar(n.avatar)}</span>`; } catch(_){} }
+      const hue=noteHue(n.user);
+      return `<span class="unote__av" style="background:hsl(${hue},58%,90%);color:hsl(${hue},45%,32%)">${esc(initials(n.user))}</span>`;
+    }
+    const TRASH='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 6h18"/><path d="M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6m3 0V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2"/><line x1="10" y1="11" x2="10" y2="17"/><line x1="14" y1="11" x2="14" y2="17"/></svg>';
+    function noteText(n){
+      const body = (n.action || n.outlet)
+        ? `<b>${esc(shortName(n.user))}</b> ${esc(n.action||'updated')} <b>${esc(n.outlet||'an outlet')}</b>${esc(n.suffix||'')}`
+        : `<b>${esc(shortName(n.user))}</b> ${esc(n.text||'made an update')}`;
+      return body + '.';
+    }
+    const noteOwner = n => (n && (n.user||'')).trim().toLowerCase();
+    const isMyNote = n => { const me=(currentUserName()||'').trim().toLowerCase(); return !!me && me!=='someone' && noteOwner(n)===me; };
+    function noteRow(n, withDelete){
+      return `<div class="unote">
+        ${avatarHTML(n)}
+        <div class="unote__body"><div class="unote__text">${noteText(n)}</div></div>
+        <span class="unote__time">${esc(relTime(noteMs(n.at)))}</span>
+        ${withDelete && isMyNote(n)?`<button class="unote__del" data-id="${esc(n.id||'')}" title="Delete note" aria-label="Delete note">${TRASH}</button>`:''}
+      </div>`;
+    }
+    let noteList=[];
+    const notesWithin = days => noteList.filter(n => noteMs(n.at) >= Date.now()-days*864e5);
+    function renderUnotes(){
+      const wk=notesWithin(14), host=$('unotes-list');
+      $('unotes-count').textContent = wk.length ? `${wk.length} in 2 weeks` : '';
+      host.innerHTML = wk.length ? wk.map(n=>noteRow(n,false)).join('') : `<div class="dash-unotes__empty">No updates in the past two weeks.</div>`;
+      if(!$('dpop').hidden && $('dpop-card').classList.contains('dpop__card--notes')){
+        const all=notesWithin(31);
+        const list=$('dpop-body').querySelector('.pop-notes');
+        if(list) list.innerHTML = all.length?all.map(n=>noteRow(n,true)).join(''):`<div class="dash-unotes__empty">No updates in the past month.</div>`;
+      }
+    }
+    setInterval(()=>{ if(noteList.length) renderUnotes(); }, 60000);
+
+    /* ---------- upcoming-tasks looping widget ---------- */
+    let upList=[], upIdx=0, upTimer=null, paused=false;
+    const FLAG='<svg viewBox="0 0 24 24" fill="currentColor"><path d="M5 2a1 1 0 0 0-1 1v18a1 1 0 0 0 2 0v-6h11.5a1 1 0 0 0 .77-1.64L15.3 9l3.97-4.36A1 1 0 0 0 18.5 3H6V3a1 1 0 0 0-1-1z"/></svg>';
+    const HORIZON = (()=>{ const d=new Date(today); d.setDate(d.getDate()+10); return iso(d); })();   // next 10 days
+    function buildUpcoming(){
+      const out=[];
+      allTasks.forEach(t=>{ if(t.status==='Completed') return;
+        const sd=t.startDate||'', ed=t.endDate||t.startDate||''; const ref=(sd&&sd>=todayISO)?sd:ed;
+        if(!ref||ref<todayISO||ref>HORIZON) return;          // only the next 10 days
+        out.push({ name:plain(t.name)||'Untitled task', outletRef:t.outletRef, status:t.status||'',
+          milestone:!!t.milestone, suppliers:Array.isArray(t.suppliers)?t.suppliers.filter(Boolean):[], ref, future:!!(sd&&sd>=todayISO) });
+      });
+      out.sort((a,b)=>a.ref.localeCompare(b.ref)||a.name.localeCompare(b.name));
+      return out.slice(0,60);
+    }
+    const STPILL={ 'In Progress':['var(--c-info-bg)','var(--c-info)','In Progress'], 'On Hold':['var(--c-warn-bg)','var(--c-warn)','On Hold'] };
+    function relWhen(refISO,future){ const d=parse(refISO); if(!d) return ''; const diff=Math.round((d-today)/864e5);
+      const w=diff===0?'today':diff===1?'tomorrow':diff>1?`in ${diff} days`:`${Math.abs(diff)} days ago`;
+      return `${future?'Starts':'Due'} ${ord(d.getDate())} ${MONTHS[d.getMonth()].slice(0,3)} · ${w}`; }
+    function renderUpCard(){
+      const stage=$('upnext-stage');
+      if(!upList.length){ stage.innerHTML=`<div class="dash-upnext__empty">No upcoming tasks scheduled.</div>`;
+        $('upnext-count').textContent=''; $('upnext-dots').innerHTML=''; $('upnext-prog').style.animation='none'; return; }
+      const e=upList[upIdx], o=outletMap[e.outletRef], oc=outletColor(e.outletRef||''), st=STPILL[e.status];
+      const stPill=st?`<span class="dup__st" style="background:${st[0]};color:${st[1]}">${st[2]}</span>`
+                     :`<span class="dup__st" style="background:rgba(255,255,255,.12);color:#cfe6da">Scheduled</span>`;
+      const sup=e.suppliers.length?`<div class="dup__meta"><span class="dup__metak">Supplier</span> ${esc(e.suppliers.join(', '))}</div>`:'';
+      stage.innerHTML=`<div class="dup">
+          <div class="dup__row1">
+            <span class="dup__outlet" style="background:${oc.bg};color:${oc.fg}">${esc(o?o.name:'Unknown')}${o&&o.code?` · ${esc(o.code)}`:''}</span>
+            ${e.milestone?`<span class="dup__mile">${FLAG} Milestone</span>`:''}
+          </div>
+          <div class="dup__name">${esc(e.name)}</div>
+          <div class="dup__when">${esc(relWhen(e.ref,e.future))} ${stPill}</div>
+          ${sup}
+        </div>`;
+      $('upnext-count').textContent=`${upIdx+1} / ${upList.length}`;
+      $('upnext-dots').innerHTML=upList.map((_,i)=>`<i class="${i===upIdx?'on':''}"></i>`).join('');
+      const bar=$('upnext-prog'); bar.style.animation='none'; void bar.offsetWidth;
+      if(!paused) bar.style.animation='upBar 6s linear forwards';
+    }
+    function advance(){ if(!upList.length) return; upIdx=(upIdx+1)%upList.length; renderUpCard(); }
+    function startLoop(){ clearInterval(upTimer); if(upList.length>1&&!paused) upTimer=setInterval(advance,6000); }
+    function refreshUpcoming(){ upList=buildUpcoming(); if(upIdx>=upList.length) upIdx=0; renderUpCard(); startLoop(); }
+    (function(){ const w=$('dash-upnext');
+      w.addEventListener('mouseenter',()=>{ paused=true; clearInterval(upTimer); $('upnext-prog').style.animationPlayState='paused'; });
+      w.addEventListener('mouseleave',()=>{ paused=false; $('upnext-prog').style.animation='upBar 6s linear forwards'; startLoop(); });
+    })();
+
+    /* ---------- live data wiring ---------- */
+    listenOutlets(list=>{ outlets=list||[]; outletMap={}; outlets.forEach(o=>outletMap[o.id]=o);
+      renderStats(); renderTranche(); renderUpCard();
+    });
+    listenAllTasks(list=>{ allTasks=list||[]; refreshUpcoming(); });
+    listenUpdateNotes(list=>{ noteList=list||[]; renderUnotes(); });
+  </script>
+</body>
+</html>

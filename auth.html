@@ -1,0 +1,513 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Sign In &middot; Re-Fit</title>
+  <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&family=Roboto:wght@800;900&display=swap" rel="stylesheet">
+  <style>
+    :root{
+      --g0:#03251a; --g1:#06392c; --g2:#09523f; --g3:#0d6b52; --lite:#62bb46;
+      --ink:#eaf4ee; --muted:#a8c4b6; --line:rgba(255,255,255,.16); --field:rgba(255,255,255,.10);
+    }
+    *{ box-sizing:border-box; }
+    html,body{ height:100%; margin:0; background:#0c0d0d; }
+    body{ font-family:'Plus Jakarta Sans',system-ui,sans-serif; color:var(--ink); overflow:hidden; background:#0c0d0d; }
+    .bg{ position:fixed; inset:0; background:url('assets/landing-bg.jpg') center/cover no-repeat; }
+    .darken{ position:fixed; inset:0; background:linear-gradient(180deg, rgba(3,30,22,.62) 0%, rgba(3,24,17,.78) 100%); }
+    .dots{ position:fixed; inset:0; pointer-events:none; opacity:.05;
+      background-image:radial-gradient(rgba(255,255,255,.9) 1px, transparent 1.4px); background-size:26px 26px; }
+
+    /* welcome content — centred in the middle of the page */
+    .content{ position:fixed; inset:0; display:flex; flex-direction:column; justify-content:center; align-items:center;
+      text-align:center; padding:0 5vw; }
+    .eyebrow{ font-family:'Roboto',sans-serif; font-size:clamp(15px,1.5vw,22px); letter-spacing:.5em; font-weight:800; color:#fff; text-transform:uppercase; margin-bottom:10px; }
+    .brandline{ display:flex; align-items:center; justify-content:center; gap:clamp(16px,2vw,32px); margin-bottom:clamp(16px,2.4vw,34px); }
+    .brandline img{ height:clamp(58px,7.2vw,108px); display:block; }
+    .brandline span{ font-family:'Roboto',sans-serif; font-size:clamp(24px,2.9vw,46px); font-weight:800; letter-spacing:.18em; line-height:1;
+      color:#fff; text-transform:uppercase; border:2.5px solid rgba(255,255,255,.62); border-radius:16px; padding:.4em .78em; transform:translateY(.18em);
+      background:rgba(255,255,255,.08); -webkit-backdrop-filter:blur(20px); backdrop-filter:blur(20px); }
+    .refit{ font-family:'Roboto',sans-serif; font-size:clamp(112px,15.5vw,240px); font-weight:900; line-height:.9; letter-spacing:.005em; margin-bottom:36px;
+      color:#fff; }
+    .cta{ display:flex; justify-content:center; }
+    .signup-line{ margin-top:20px; display:flex; align-items:center; justify-content:center; gap:14px; flex-wrap:wrap;
+      color:#bcd4c6; font-size:14.5px; font-weight:500; }
+    .btn-pill{ display:inline-flex; align-items:center; justify-content:center; height:42px; padding:0 22px; border-radius:999px;
+      font:inherit; font-size:13.5px; font-weight:800; cursor:pointer; color:#eaf4ee; background:rgba(255,255,255,.08);
+      border:1px solid rgba(255,255,255,.34); transition:all .16s; }
+    .btn-pill:hover{ background:rgba(255,255,255,.16); border-color:#fff; }
+
+    .btn{ display:inline-flex; align-items:center; justify-content:center; gap:9px; height:54px; padding:0 34px; border-radius:999px;
+      font:inherit; font-size:15.5px; font-weight:800; cursor:pointer; border:1px solid transparent; transition:all .18s; }
+    .btn.block{ width:100%; }
+    .btn-solid{ background:#eafaf0; color:var(--g1); box-shadow:0 16px 34px rgba(0,0,0,.3); }
+    .btn-solid:hover{ transform:translateY(-2px); box-shadow:0 22px 44px rgba(0,0,0,.36); }
+    .btn-solid:disabled{ opacity:.75; transform:none; cursor:default; }
+    .btn-ghost{ background:rgba(255,255,255,.05); color:var(--ink); border-color:rgba(255,255,255,.34); }
+    .btn-ghost:hover{ background:rgba(255,255,255,.12); border-color:#fff; }
+    .spin{ width:16px; height:16px; border:2.4px solid rgba(6,57,44,.25); border-top-color:var(--g1); border-radius:50%;
+      display:inline-block; vertical-align:-2px; margin-right:8px; animation:rot .7s linear infinite; }
+    @keyframes rot{ to{ transform:rotate(360deg);} }
+
+    .field{ margin:0; }
+    .field+.field{ margin-top:13px; }
+    .field label{ display:block; font-size:11px; font-weight:700; letter-spacing:.04em; color:var(--muted); margin-bottom:6px; text-transform:uppercase; }
+    .field input{ width:100%; height:46px; border-radius:999px; border:1px solid var(--line); background:var(--field);
+      color:var(--ink); font:inherit; font-size:14px; padding:0 18px; outline:none; transition:all .15s; }
+    .field input::placeholder{ color:#86a496; }
+    .field input:focus{ border-color:rgba(255,255,255,.8); background:rgba(255,255,255,.14); box-shadow:0 0 0 3px rgba(255,255,255,.22); }
+
+    .alt{ font-size:12.5px; color:var(--muted); display:flex; align-items:center; justify-content:space-between; gap:8px; flex-wrap:wrap; margin-top:14px; }
+    .linkbtn{ color:#bfe9c8; cursor:pointer; text-decoration:none; font-weight:700; background:none; border:none; font:inherit; font-size:12.5px; padding:0; }
+    .linkbtn:hover{ text-decoration:underline; }
+    .msg{ display:none; margin:0 0 12px; padding:10px 14px; border-radius:12px; font-size:12.5px; font-weight:600; line-height:1.45; }
+    .msg.err{ display:block; background:rgba(192,57,43,.18); border:1px solid rgba(255,120,100,.45); color:#ffd2c9; }
+    .msg.okay{ display:block; background:rgba(98,187,70,.16); border:1px solid rgba(140,220,120,.45); color:#cdf3c2; }
+
+    /* admin button — top right */
+    .admin-fab{ position:fixed; top:22px; right:26px; z-index:60; display:inline-flex; align-items:center; gap:8px;
+      height:38px; padding:0 18px; border-radius:999px; border:1px solid rgba(255,255,255,.28); background:rgba(0,0,0,.22);
+      color:#eaf4ee; font:inherit; font-size:12.5px; font-weight:700; cursor:pointer; -webkit-backdrop-filter:blur(8px); backdrop-filter:blur(8px); transition:all .16s; }
+    .admin-fab:hover{ background:rgba(0,0,0,.34); border-color:rgba(255,255,255,.6); }
+
+    /* RIGHT-side popups (sign in / sign up / admin) — blurred backdrop */
+    .ov{ position:fixed; inset:0; z-index:120; display:flex; align-items:center; justify-content:center; padding:24px;
+      background:rgba(2,18,12,.34); opacity:0; pointer-events:none;
+      -webkit-backdrop-filter:blur(0); backdrop-filter:blur(0);
+      transition:opacity .28s ease, backdrop-filter .28s ease, -webkit-backdrop-filter .28s ease; }
+    .ov.open{ opacity:1; pointer-events:auto; -webkit-backdrop-filter:blur(10px); backdrop-filter:blur(10px); }
+    .card{ width:min(560px,92vw); max-height:92vh; overflow:auto;
+      background:linear-gradient(160deg, rgba(58,66,62,.34), rgba(40,46,43,.42));
+      -webkit-backdrop-filter:blur(26px) saturate(.92); backdrop-filter:blur(26px) saturate(.92);
+      border:1px solid rgba(255,255,255,.2); border-radius:24px; padding:30px 34px 26px;
+      box-shadow:0 30px 80px rgba(0,0,0,.5), inset 0 1px 0 rgba(255,255,255,.14);
+      transform:translateY(16px) scale(.98); opacity:0; transition:transform .32s cubic-bezier(.2,.7,.2,1), opacity .26s ease;
+      -ms-overflow-style:none; scrollbar-width:none; }
+    .card::-webkit-scrollbar{ display:none; }
+    .ov.open .card{ transform:none; opacity:1; }
+    .card.sm{ width:min(460px,92vw); padding:42px 38px 42px; }
+    .card.sm h2{ font-size:26px; }
+    .card h2{ margin:0 0 4px; font-size:23px; }
+    .card .sub{ margin:0 0 18px; font-size:13px; color:var(--muted); line-height:1.5; }
+
+    .su-grid{ display:grid; grid-template-columns:1fr 1fr; gap:16px 18px; }
+    .su-grid .full{ grid-column:1 / -1; }
+    .su-grid .field+.field{ margin-top:0; }
+    .avs-wrap{ display:flex; align-items:center; gap:9px; }
+    .avs{ display:flex; flex-wrap:nowrap; gap:11px; overflow-x:auto; scroll-behavior:smooth; flex:1; padding:4px 1px;
+      -ms-overflow-style:none; scrollbar-width:none; }
+    .avs::-webkit-scrollbar{ display:none; }
+    .avs-nav{ flex:0 0 auto; width:30px; height:30px; border-radius:50%; border:1px solid var(--line);
+      background:rgba(255,255,255,.08); color:#fff; cursor:pointer; font-size:19px; line-height:1; font-weight:700;
+      display:flex; align-items:center; justify-content:center; transition:all .14s; }
+    .avs-nav:hover{ background:rgba(255,255,255,.18); }
+    .av{ width:52px; height:52px; flex:0 0 auto; border-radius:50%; overflow:hidden; padding:0; border:2.5px solid transparent;
+      background:rgba(255,255,255,.1); cursor:pointer; transition:all .14s; }
+    .av:hover{ transform:translateY(-2px); }
+    .av.sel{ border-color:#8fd6a4; box-shadow:0 0 0 3px rgba(98,187,70,.22); }
+
+    /* post-login project picker — centred, blurs whole screen, single row */
+    .proj-ov{ position:fixed; inset:0; z-index:140; display:flex; align-items:center; justify-content:center; padding:40px 24px;
+      background:rgba(2,18,12,.4); opacity:0; pointer-events:none;
+      -webkit-backdrop-filter:blur(0); backdrop-filter:blur(0);
+      transition:opacity .4s ease, backdrop-filter .4s ease, -webkit-backdrop-filter .4s ease; }
+    .proj-ov.open{ opacity:1; pointer-events:auto; -webkit-backdrop-filter:blur(13px); backdrop-filter:blur(13px); }
+    .proj-stage{ width:min(1200px,96vw); text-align:center; }
+    .proj-hello{ font-size:clamp(26px,3.4vw,40px); font-weight:800; line-height:1.1;
+      background:linear-gradient(180deg,#fff 36%,#bfe6c8 92%); -webkit-background-clip:text; background-clip:text; color:transparent; }
+    .proj-pick{ display:flex; align-items:center; justify-content:center; gap:9px; color:var(--muted); font-size:15px; font-weight:600; margin-top:12px; }
+    .proj-pick svg{ animation:nudge 1.6s ease-in-out infinite; }
+    @keyframes nudge{ 0%,100%{ transform:translateX(0);} 50%{ transform:translateX(6px);} }
+    .proj-grid{ display:flex; flex-wrap:nowrap; gap:14px; justify-content:center; margin-top:34px; overflow-x:auto; overflow-y:visible;
+      -ms-overflow-style:none; scrollbar-width:none; padding:22px 26px; }
+    .proj-grid::-webkit-scrollbar{ display:none; }
+    .pcard{ position:relative; width:184px; flex:0 0 auto; min-height:150px; border-radius:20px; border:1px solid rgba(255,255,255,.24); background:rgba(46,54,50,.5);
+      -webkit-backdrop-filter:blur(12px) saturate(.92); backdrop-filter:blur(12px) saturate(.92);
+      padding:20px 18px 18px; cursor:pointer; text-align:left; display:flex; flex-direction:column; gap:10px; color:var(--ink); font:inherit;
+      transition:transform .35s cubic-bezier(.34,1.56,.64,1), background .2s, border-color .2s; }
+    .pcard:hover{ transform:scale(1.07); background:rgba(60,70,64,.6); border-color:rgba(255,255,255,.45); }
+    .pcard .ic{ width:42px; height:42px; border-radius:13px; background:rgba(255,255,255,.1); display:flex; align-items:center; justify-content:center; }
+    .pcard .ic svg{ width:21px; height:21px; }
+    .pcard .nm{ font-size:14.5px; font-weight:800; line-height:1.3; }
+    .pcard .st{ font-size:11px; font-weight:700; letter-spacing:.06em; text-transform:uppercase; color:var(--muted); margin-top:auto; }
+    .pcard.live .st{ color:#9fe6ae; }
+    .pcard.soon{ opacity:.6; }
+    .proj-load{ display:none; flex-direction:column; align-items:center; gap:22px; }
+    .proj-ov.loading .proj-stage{ display:none; }
+    .proj-ov.loading .proj-load{ display:flex; }
+    .proj-load .lt{ font-size:clamp(20px,2.4vw,28px); font-weight:800; color:#fff; }
+    .proj-load .lt b{ background:linear-gradient(180deg,#fff 40%,#bfe6c8 95%); -webkit-background-clip:text; background-clip:text; color:transparent; }
+    .proj-load .bar{ width:min(440px,72vw); height:8px; border-radius:999px; background:rgba(255,255,255,.18); overflow:hidden; }
+    .proj-load .fill{ height:100%; width:0; border-radius:999px; background:linear-gradient(90deg,#bfe9c8,#fff); }
+    .proj-load .pct{ font-size:13px; color:var(--muted); font-weight:700; letter-spacing:.06em; }
+    .proj-toast{ position:fixed; left:50%; bottom:40px; transform:translateX(-50%) translateY(16px); background:rgba(8,30,22,.92);
+      color:#eaf4ee; border:1px solid var(--line); padding:12px 22px; border-radius:999px; font-size:13.5px; font-weight:600;
+      opacity:0; pointer-events:none; transition:all .22s; z-index:160; -webkit-backdrop-filter:blur(8px); backdrop-filter:blur(8px); }
+    .proj-toast.show{ opacity:1; transform:translateX(-50%) translateY(0); }
+    .proj-signout{ position:fixed; top:22px; left:26px; z-index:150; background:rgba(0,0,0,.22); border:1px solid rgba(255,255,255,.28);
+      color:#eaf4ee; height:38px; padding:0 18px; border-radius:999px; font:inherit; font-size:12.5px; font-weight:700; cursor:pointer;
+      -webkit-backdrop-filter:blur(8px); backdrop-filter:blur(8px); opacity:0; pointer-events:none; transition:all .2s; }
+    .proj-signout.show{ opacity:1; pointer-events:auto; }
+    .proj-signout:hover{ background:rgba(0,0,0,.34); border-color:rgba(255,255,255,.6); }
+
+    @media (max-width:820px){
+      .content{ max-width:none; padding:0 8vw; }
+      .ov{ justify-content:center; padding:20px; }
+      .brandline span{ font-size:46px; } .brandline img{ height:54px; }
+    }
+    /* ---- entrance animation (page fade-in + slight rise of elements) ---- */
+    @keyframes pageFadeIn { from { opacity: 0; } to { opacity: 1; } }
+    @keyframes riseIn { from { opacity: 0; transform: translateY(18px); } to { opacity: 1; transform: translateY(0); } }
+    body { animation: pageFadeIn .55s ease both; }
+    .content > *, .admin-fab { animation: riseIn .7s cubic-bezier(.22,.9,.3,1) both; }
+    .content > .eyebrow     { animation-delay: .14s; }
+    .content > .brandline   { animation-delay: .23s; }
+    .content > .refit       { animation-delay: .33s; }
+    .content > .cta         { animation-delay: .45s; }
+    .content > .signup-line { animation-delay: .55s; }
+    .admin-fab              { animation-delay: .62s; }
+    @media (prefers-reduced-motion: reduce){
+      body, .content > *, .admin-fab { animation: none !important; }
+    }
+  </style>
+</head>
+<body>
+  <div class="bg"></div>
+  <div class="darken"></div>
+  <div class="dots"></div>
+
+  <!-- welcome content (left) -->
+  <div class="content">
+    <div class="eyebrow">Welcome to</div>
+    <div class="brandline"><img src="assets/keells-logo-tight.png" alt="Keells"><span>PROJECTS</span></div>
+    <div class="refit">RE-FIT</div>
+    <div class="cta">
+      <button class="btn btn-solid" id="go-signin" style="height:58px;padding:0 40px;font-size:16.5px">Sign In to Proceed
+        <svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12h14"/><path d="m12 5 7 7-7 7"/></svg>
+      </button>
+    </div>
+    <div class="signup-line">New to Re-Fit? Let&rsquo;s get you started. <button class="btn-pill" id="go-signup">Sign Up</button></div>
+  </div>
+
+  <!-- admin trigger top-right -->
+  <button class="admin-fab" id="admin-fab">
+    <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10"/></svg>
+    Admin Login
+  </button>
+
+  <!-- SIGN IN popup (right) -->
+  <div class="ov" id="si-ov">
+    <div class="card sm">
+      <h2 id="si-title">Login</h2>
+      <p class="sub" id="si-sub">Good to see you again. Enter your details to continue.</p>
+      <div class="msg" id="si-msg"></div>
+      <form id="si-form" novalidate>
+        <div class="field"><label for="si-email">Username / Email</label>
+          <input id="si-email" type="email" placeholder="you@keells.com" autocomplete="email"></div>
+        <div class="field" id="si-pass-wrap"><label for="si-pass">Password</label>
+          <input id="si-pass" type="password" placeholder="Your password" autocomplete="current-password"></div>
+        <button class="btn btn-solid block" id="si-btn" type="submit" style="margin-top:26px">Login</button>
+      </form>
+      <div class="alt">
+        <button class="linkbtn" id="si-forgot">Forgot password?</button>
+        <span>No account? <button class="linkbtn" id="si-register">Sign Up</button></span>
+      </div>
+    </div>
+  </div>
+
+  <!-- SIGN UP popup (right) -->
+  <div class="ov" id="su-ov">
+    <div class="card">
+      <h2>Create your account</h2>
+      <p class="sub">Join your team on Re-Fit.</p>
+      <div class="msg" id="su-msg"></div>
+      <form id="su-form" novalidate>
+        <div class="su-grid">
+          <div class="field"><label for="su-first">First Name</label><input id="su-first" type="text" placeholder="e.g. Hansini"></div>
+          <div class="field"><label for="su-last">Last Name</label><input id="su-last" type="text" placeholder="e.g. Jayasundara"></div>
+          <div class="field"><label for="su-display">Display Name</label><input id="su-display" type="text" placeholder="Shown around Re-Fit"></div>
+          <div class="field"><label for="su-role">Your Role</label><input id="su-role" type="text" placeholder="e.g. Project Architect"></div>
+          <div class="field full"><label>Choose your avatar</label>
+            <div class="avs-wrap">
+              <button type="button" class="avs-nav" id="su-av-prev" aria-label="Scroll left">&#8249;</button>
+              <div class="avs" id="su-avs"></div>
+              <button type="button" class="avs-nav" id="su-av-next" aria-label="Scroll right">&#8250;</button>
+            </div>
+          </div>
+          <div class="field full"><label for="su-email">Email</label><input id="su-email" type="email" placeholder="you@keells.com" autocomplete="email"></div>
+          <div class="field"><label for="su-pass">Create Password</label><input id="su-pass" type="password" placeholder="At least 6 characters" autocomplete="new-password"></div>
+          <div class="field"><label for="su-pass2">Confirm Password</label><input id="su-pass2" type="password" placeholder="Repeat the password" autocomplete="new-password"></div>
+        </div>
+        <button class="btn btn-solid block" id="su-btn" type="submit" style="margin-top:28px">Create account</button>
+      </form>
+      <div class="alt" style="justify-content:center; margin-top:14px">
+        <span>Already registered? <button class="linkbtn" id="su-toSignin">Sign in instead</button></span>
+      </div>
+    </div>
+  </div>
+
+  <!-- ADMIN popup (right) -->
+  <div class="ov" id="admin-ov">
+    <div class="card sm">
+      <h2>Admin Login</h2>
+      <p class="sub">Restricted area. Administrator credentials required.</p>
+      <div class="msg" id="ad-msg"></div>
+      <form id="ad-form" novalidate>
+        <div class="field"><label for="ad-user">Admin email</label><input id="ad-user" type="email" placeholder="admin@moonshot.keells" autocomplete="username"></div>
+        <div class="field" style="margin-top:13px"><label for="ad-pass">Password</label><input id="ad-pass" type="password" placeholder="admin password" autocomplete="off"></div>
+        <button class="btn btn-solid block" id="ad-btn" type="submit" style="margin-top:28px">Enter Dashboard</button>
+      </form>
+      <div class="alt" style="justify-content:center; margin-top:10px"><button class="linkbtn" id="ad-cancel">Cancel</button></div>
+    </div>
+  </div>
+
+  <!-- post-login project picker (centre) -->
+  <button class="proj-signout" id="proj-signout">Sign Out</button>
+  <div class="proj-toast" id="proj-toast"></div>
+  <div class="proj-ov" id="proj-ov">
+    <div class="proj-stage" id="proj-stage">
+      <div class="proj-hello" id="proj-hello">Welcome to Re-Fit</div>
+      <div class="proj-pick">Select a project to continue
+        <svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12h14"/><path d="m12 5 7 7-7 7"/></svg>
+      </div>
+      <div class="proj-grid" id="proj-grid"></div>
+    </div>
+    <div class="proj-load" id="proj-load">
+      <div class="lt" id="proj-load-text">Loading&hellip;</div>
+      <div class="bar"><div class="fill" id="proj-load-fill"></div></div>
+      <div class="pct" id="proj-load-pct">0%</div>
+    </div>
+  </div>
+
+  <script src="js/avatars.js"></script>
+  <script type="module">
+    import { auth, onAuthStateChanged, signInWithEmailAndPassword, createUserWithEmailAndPassword,
+             sendPasswordResetEmail, signOut } from './js/firebase.js';
+    import { getUserProfile, saveUserProfileWithMeta, recordLogin, isAdminUid,
+             getProjects, DEFAULT_PROJECTS } from './js/db.js';
+    import { cacheProfile, cachedProfile, clearProfileCache } from './js/auth.js';
+
+    const $ = id => document.getElementById(id);
+    const esc = s => String(s??'').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+    let busyFlow = false;
+
+    function showMsg(id, kind, text){ const m=$(id); m.className=`msg ${kind}`; m.textContent=text; }
+    function clearMsg(id){ const m=$(id); m.className='msg'; m.textContent=''; }
+    const ERR = {
+      'auth/invalid-credential':'Incorrect email or password. Please try again.',
+      'auth/wrong-password':'Incorrect email or password. Please try again.',
+      'auth/user-not-found':'No account found for this email. Try signing up instead.',
+      'auth/invalid-email':'That email address doesn\u2019t look right.',
+      'auth/email-already-in-use':'An account already exists for this email. Try signing in.',
+      'auth/weak-password':'Password is too weak \u2014 use at least 6 characters.',
+      'auth/too-many-requests':'Too many attempts. Please wait a moment and try again.',
+      'auth/network-request-failed':'Network problem \u2014 check your connection and try again.',
+    };
+    const errText = e => ERR[e?.code] || 'Something went wrong. Please try again.';
+
+    /* popups */
+    const siOv = $('si-ov'), suOv = $('su-ov'), adminOv = $('admin-ov');
+    function openSignin(){ clearMsg('si-msg'); suOv.classList.remove('open'); siOv.classList.add('open'); setTimeout(()=>$('si-email').focus(),140); }
+    function openSignup(){ clearMsg('su-msg'); siOv.classList.remove('open'); suOv.classList.add('open'); }
+    $('go-signin').onclick = openSignin;
+    $('go-signup').onclick = openSignup;
+    $('si-register').onclick = () => { siOv.classList.remove('open'); openSignup(); };
+    $('su-toSignin').onclick = () => { suOv.classList.remove('open'); openSignin(); };
+    siOv.addEventListener('click', e => { if (e.target === siOv) siOv.classList.remove('open'); });
+    suOv.addEventListener('click', e => { if (e.target === suOv) suOv.classList.remove('open'); });
+    adminOv.addEventListener('click', e => { if (e.target === adminOv) adminOv.classList.remove('open'); });
+
+    /* avatar picker */
+    let chosenAv = (window.RF_AVATAR_ORDER && window.RF_AVATAR_ORDER[0]) || 'av1';
+    const avs = $('su-avs');
+    (window.RF_AVATAR_ORDER || []).forEach(id => {
+      const b = document.createElement('button');
+      b.type='button'; b.className='av'+(id===chosenAv?' sel':''); b.dataset.av=id; b.innerHTML = window.rfAvatar(id);
+      b.onclick = () => { avs.querySelectorAll('.av').forEach(x=>x.classList.remove('sel')); b.classList.add('sel'); chosenAv=id; };
+      avs.appendChild(b);
+    });
+    $('su-av-prev').onclick = () => avs.scrollBy({left:-220,behavior:'smooth'});
+    $('su-av-next').onclick = () => avs.scrollBy({left:220,behavior:'smooth'});
+
+    /* forgot password toggle (inside sign-in popup) */
+    let resetMode = false;
+    $('si-forgot').onclick = () => {
+      resetMode = !resetMode; clearMsg('si-msg');
+      $('si-pass-wrap').style.display = resetMode ? 'none' : '';
+      $('si-title').textContent = resetMode ? 'Reset Password' : 'Login';
+      $('si-sub').textContent = resetMode
+        ? 'Enter your email and we\u2019ll send you a password reset link.'
+        : 'Good to see you again. Enter your details to continue.';
+      $('si-btn').textContent = resetMode ? 'Send Reset Link' : 'Login';
+      $('si-forgot').textContent = resetMode ? '\u2190 Back to login' : 'Forgot password?';
+    };
+
+    /* ---------- project picker overlay ---------- */
+    const ICONS = {
+      'refit-exp':  '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 12a9 9 0 1 1-9-9"/><path d="M21 3v6h-6"/><path d="M21 3 12 12"/></svg>',
+      'store-exp':  '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m2 7 4.4-4.4A2 2 0 0 1 7.8 2h8.4a2 2 0 0 1 1.4.6L22 7"/><path d="M4 7v13a1 1 0 0 0 1 1h14a1 1 0 0 0 1-1V7"/><path d="M2 7h20"/></svg>',
+      'hotkitchen': '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 2c1.5 2 1 3.6 0 5-1 1.4-1.5 3 0 5"/><path d="M7 4c1.2 1.6.8 2.9 0 4-.8 1.1-1.2 2.4 0 4"/><path d="M17 4c1.2 1.6.8 2.9 0 4-.8 1.1-1.2 2.4 0 4"/><path d="M4 15h16v3a4 4 0 0 1-4 4H8a4 4 0 0 1-4-4z"/></svg>',
+      'liquor':     '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M10 2h4v4l1.5 2A4 4 0 0 1 16 10v9a3 3 0 0 1-3 3h-2a3 3 0 0 1-3-3v-9a4 4 0 0 1 .5-2L10 6z"/><path d="M8 13h8"/></svg>',
+      'moonshot':   '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4.5 16.5c-1.5 1.26-2 5-2 5s3.74-.5 5-2c.71-.84.7-2.13-.09-2.91a2.18 2.18 0 0 0-2.91-.09z"/><path d="m12 15-3-3a22 22 0 0 1 2-3.95A12.88 12.88 0 0 1 22 2c0 2.72-.78 7.5-6 11a22.35 22.35 0 0 1-4 2z"/><path d="M9 12H4s.55-3.03 2-4c1.62-1.08 5 0 5 0"/><path d="M12 15v5s3.03-.55 4-2c1.08-1.62 0-5 0-5"/></svg>',
+      default:      '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect width="7" height="7" x="3" y="3" rx="1"/><rect width="7" height="7" x="14" y="3" rx="1"/><rect width="7" height="7" x="14" y="14" rx="1"/><rect width="7" height="7" x="3" y="14" rx="1"/></svg>',
+    };
+    let opening = false;
+    function renderProjects(list){
+      $('proj-grid').innerHTML = list.map(pr => `
+        <button class="pcard ${pr.available ? 'live' : 'soon'}" data-href="${esc(pr.href||'')}" data-available="${pr.available?1:0}" data-name="${esc(pr.name)}">
+          <span class="ic">${ICONS[pr.id] || ICONS.default}</span>
+          <span class="nm">${esc(pr.name)}</span>
+          <span class="st">${pr.available ? 'Ready' : 'Coming soon'}</span>
+        </button>`).join('');
+      $('proj-grid').querySelectorAll('.pcard').forEach(b => b.onclick = () => {
+        if (b.dataset.available === '1' && b.dataset.href) startLoading(b.dataset.name, b.dataset.href);
+        else projToast(`${b.dataset.name} isn\u2019t available just yet \u2014 stay tuned!`);
+      });
+    }
+    let toastTimer;
+    function projToast(msg){
+      const t = $('proj-toast'); t.textContent = msg; t.classList.add('show');
+      clearTimeout(toastTimer); toastTimer = setTimeout(() => t.classList.remove('show'), 2800);
+    }
+    function startLoading(name, href){
+      if (opening) return; opening = true;
+      $('proj-load-text').innerHTML = `Loading "<b>${esc(name)}</b>"`;
+      $('proj-ov').classList.add('loading');
+      const fill = $('proj-load-fill'), pct = $('proj-load-pct');
+      const dur = 2200, start = performance.now();
+      function step(t){
+        const k = Math.min(1, (t - start) / dur), p = Math.round(k * 100);
+        fill.style.width = p + '%'; pct.textContent = p + '%';
+        if (k < 1) requestAnimationFrame(step);
+        else setTimeout(() => { location.href = href; }, 260);
+      }
+      requestAnimationFrame(step);
+    }
+    async function openProjectPicker(profile){
+      const name = (profile && (profile.displayName || profile.firstName)) || '';
+      $('proj-hello').textContent = name ? `Welcome to Re-Fit ${name}` : 'Welcome to Re-Fit';
+      renderProjects(DEFAULT_PROJECTS);
+      siOv.classList.remove('open'); suOv.classList.remove('open');
+      $('proj-ov').classList.add('open');
+      $('proj-signout').classList.add('show');
+      try { const list = await getProjects();
+        if (JSON.stringify(list) !== JSON.stringify(DEFAULT_PROJECTS)) renderProjects(list); } catch(_){}
+    }
+    $('proj-signout').onclick = async () => {
+      try { await signOut(auth); } finally { clearProfileCache(); busyFlow=false; opening=false;
+        $('proj-ov').classList.remove('open','loading'); $('proj-signout').classList.remove('show'); }
+    };
+
+    /* sign in */
+    $('si-form').onsubmit = async (e) => {
+      e.preventDefault(); clearMsg('si-msg');
+      const email = $('si-email').value.trim(), pass = $('si-pass').value;
+      const btn = $('si-btn');
+      if (!email) return showMsg('si-msg','err','Please enter your email.');
+      if (resetMode){
+        btn.disabled = true; btn.innerHTML = '<span class="spin"></span>Sending\u2026';
+        try { await sendPasswordResetEmail(auth, email);
+          showMsg('si-msg','okay','Reset link sent \u2014 check your inbox (and spam folder).'); }
+        catch(err){ showMsg('si-msg','err', errText(err)); }
+        btn.disabled = false; btn.textContent = 'Send Reset Link';
+        return;
+      }
+      if (!pass) return showMsg('si-msg','err','Please enter your password.');
+      btn.disabled = true; btn.innerHTML = '<span class="spin"></span>Signing in\u2026';
+      busyFlow = true;
+      try {
+        const cred = await signInWithEmailAndPassword(auth, email, pass);
+        const profile = await getUserProfile(cred.user.uid);
+        if (!profile){ await signOut(auth); busyFlow=false; btn.disabled=false; btn.textContent='Login';
+          return showMsg('si-msg','err','This account is no longer active. Please contact an administrator.'); }
+        if (profile.blocked){ await signOut(auth); busyFlow=false; btn.disabled=false; btn.textContent='Login';
+          return showMsg('si-msg','err','Your account has been blocked by an administrator.'); }
+        cacheProfile(profile);
+        await recordLogin(cred.user.uid, profile.displayName, profile.role, profile.avatar, profile.firstName, profile.lastName);
+        btn.disabled = false; btn.textContent = 'Login';
+        openProjectPicker(profile);
+      } catch(err){
+        busyFlow = false; btn.disabled = false; btn.textContent = 'Login';
+        showMsg('si-msg','err', errText(err));
+      }
+    };
+
+    /* sign up */
+    $('su-form').onsubmit = async (e) => {
+      e.preventDefault(); clearMsg('su-msg');
+      const first=$('su-first').value.trim(), last=$('su-last').value.trim();
+      const display=$('su-display').value.trim() || first;
+      const role=$('su-role').value.trim();
+      const email=$('su-email').value.trim(), p1=$('su-pass').value, p2=$('su-pass2').value;
+      if (!first || !last) return showMsg('su-msg','err','Please enter your first and last name.');
+      if (!email)          return showMsg('su-msg','err','Please enter your email address.');
+      if (p1.length < 6)   return showMsg('su-msg','err','Password must be at least 6 characters.');
+      if (p1 !== p2)       return showMsg('su-msg','err','The passwords don\u2019t match.');
+      const btn = $('su-btn');
+      btn.disabled = true; btn.innerHTML = '<span class="spin"></span>Creating your account\u2026';
+      busyFlow = true;
+      try {
+        const cred = await createUserWithEmailAndPassword(auth, email, p1);
+        await saveUserProfileWithMeta(cred.user.uid, {
+          firstName:first, lastName:last, displayName:display, role, avatar:chosenAv, blocked:false, kicked:false
+        });
+        await signOut(auth);
+        busyFlow = false;
+        btn.disabled = false; btn.textContent = 'Create account';
+        $('su-form').reset();
+        avs.querySelectorAll('.av').forEach((x,i)=>x.classList.toggle('sel', i===0)); chosenAv = window.RF_AVATAR_ORDER[0];
+        suOv.classList.remove('open'); openSignin();
+        $('si-email').value = email;
+        showMsg('si-msg','okay',`Welcome aboard, ${display}! Your account is ready \u2014 sign in to continue.`);
+      } catch(err){
+        busyFlow = false; btn.disabled = false; btn.textContent = 'Create account';
+        showMsg('su-msg','err', errText(err));
+      }
+    };
+
+    /* admin */
+    $('admin-fab').onclick = () => { clearMsg('ad-msg'); adminOv.classList.add('open'); $('ad-user').focus(); };
+    $('ad-cancel').onclick = () => adminOv.classList.remove('open');
+    /* The dashboard signs in with a REAL Firebase Auth account, so that
+       request.auth is set and the security rules let it read users + logins.
+       The account must have a matching doc in the /admins collection —
+       see the ADMIN SETUP notes in firestore.rules. */
+    $('ad-form').onsubmit = async (e) => {
+      e.preventDefault(); clearMsg('ad-msg');
+      const u=$('ad-user').value.trim(), p=$('ad-pass').value;
+      if (!u || !p) return showMsg('ad-msg','err','Enter the admin email and password.');
+      const btn=$('ad-btn'); btn.disabled=true; btn.innerHTML='<span class="spin"></span>Verifying\u2026';
+      busyFlow = true;                       // keep the project picker from firing
+      try {
+        const cred = await signInWithEmailAndPassword(auth, u, p);
+        if (await isAdminUid(cred.user.uid)){
+          sessionStorage.setItem('rf_admin','1');
+          location.href='admin.html';
+          return;
+        }
+        await signOut(auth);
+        showMsg('ad-msg','err','That account is not an administrator.');
+      } catch(err){
+        showMsg('ad-msg','err', ERR[err.code] || 'Could not sign in \u2014 check your connection.');
+      }
+      busyFlow = false;
+      btn.disabled=false; btn.textContent='Enter Dashboard';
+    };
+
+    /* already signed in -> show the picker overlay */
+    onAuthStateChanged(auth, async user => {
+      if (user && !busyFlow){
+        try {
+          const profile = await getUserProfile(user.uid);
+          if (profile && profile.blocked){ await signOut(auth); clearProfileCache(); openSignin(); showMsg('si-msg','err','Your account has been blocked by an administrator.'); return; }
+          if (profile) cacheProfile(profile);
+          openProjectPicker(profile || cachedProfile());
+        } catch(_){ openProjectPicker(cachedProfile()); }
+      }
+    });
+    if (new URLSearchParams(location.search).get('blocked')) {
+      openSignin(); showMsg('si-msg','err','Your account has been blocked by an administrator.');
+    }
+  </script>
+</body>
+</html>

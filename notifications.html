@@ -1,0 +1,28 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Notifications &middot; MoonShot</title>
+  <link rel="stylesheet" href="css/style.css" />
+</head>
+<body data-page="notifications" data-title="Notifications" data-subtitle="Alerts, delays & upcoming deadlines">
+  <div class="app">
+    <div id="sidebar-mount"></div>
+    <main class="main">
+      <div id="header-mount"></div>
+      <div class="content">
+        <div class="card">
+          <div class="placeholder">
+            <div class="placeholder__icon" id="ph-icon"></div>
+            <h3>Notifications</h3>
+            <p>All project alerts, delays and upcoming deadlines will appear here.</p>
+          </div>
+        </div>
+      </div>
+    </main>
+  </div>
+  <script src="js/layout.js"></script>
+  <script>document.getElementById('ph-icon').innerHTML = icon('bell', 34);</script>
+</body>
+</html>

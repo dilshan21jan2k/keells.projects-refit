@@ -1,0 +1,324 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Outlet Information &middot; MoonShot</title>
+  <link rel="stylesheet" href="css/style.css" />
+</head>
+<body data-page="outlets" data-title="Outlet Information" data-subtitle="All MoonShot outlets across the tranches">
+  <div class="app">
+    <div id="sidebar-mount"></div>
+    <main class="main">
+      <div id="header-mount"></div>
+
+      <div class="content">
+        <div class="card">
+          <div class="card-head" style="align-items:flex-start;">
+            <div style="display:flex; flex-direction:column; gap:10px;">
+              <div class="pill-tabs" id="tranche-tabs"></div>
+              <div class="pill-tabs" id="status-tabs">
+                <button class="active" data-f="All">All</button>
+                <button data-f="Handed Over">Handed Over</button>
+                <button data-f="Completed">Completed</button>
+                <button data-f="In Progress">In Progress</button>
+                <button data-f="On Hold">On Hold</button>
+                <button data-f="In Pipeline">In Pipeline</button>
+              </div>
+            </div>
+            <div class="card-head__tools">
+              <button class="btn-add-pill" id="add-outlet-btn" title="Add a new outlet">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><line x1="12" y1="5" x2="12" y2="19"/><line x1="5" y1="12" x2="19" y2="12"/></svg>
+                Add New Outlet
+              </button>
+              <div class="menu-wrap">
+                <button class="icon-plain" id="sort-btn" title="Sort">
+                  <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M11 5h10"/><path d="M11 9h7"/><path d="M11 13h4"/><path d="m3 17 3 3 3-3"/><path d="M6 18V4"/></svg>
+                </button>
+                <div class="menu" id="sort-menu">
+                  <div class="menu__label">Sort by</div>
+                  <button data-s="start" class="active">Project Start Date</button>
+                  <button data-s="progress">Progress</button>
+                  <button data-s="status">Status</button>
+                  <button data-s="modified">Date Modified</button>
+                  <button data-s="az">A – Z</button>
+                  <div class="menu__sep"></div>
+                  <button class="menu__toggle" id="sort-reverse">
+                    <span class="menu__toggle-ic">
+                      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m21 16-4 4-4-4"/><path d="M17 20V4"/><path d="m3 8 4-4 4 4"/><path d="M7 4v16"/></svg>
+                    </span>
+                    <span class="menu__toggle-lbl">Reverse order</span>
+                    <span class="menu__switch" aria-hidden="true"><span class="menu__switch-knob"></span></span>
+                  </button>
+                </div>
+              </div>
+              <div class="view-toggle" id="view-toggle">
+                <button data-v="list" class="active" title="List view">
+                  <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><line x1="8" y1="6" x2="21" y2="6"/><line x1="8" y1="12" x2="21" y2="12"/><line x1="8" y1="18" x2="21" y2="18"/><line x1="3" y1="6" x2="3.01" y2="6"/><line x1="3" y1="12" x2="3.01" y2="12"/><line x1="3" y1="18" x2="3.01" y2="18"/></svg>
+                </button>
+                <button data-v="card" title="Card view">
+                  <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><rect x="3" y="3" width="7" height="7" rx="1"/><rect x="14" y="3" width="7" height="7" rx="1"/><rect x="3" y="14" width="7" height="7" rx="1"/><rect x="14" y="14" width="7" height="7" rx="1"/></svg>
+                </button>
+              </div>
+            </div>
+          </div>
+
+          <div class="outlet-list-wrap" id="list-wrap">
+            <table class="tbl" id="outlets-table">
+              <colgroup>
+                <col style="width:20%"><col style="width:8%"><col style="width:8%"><col style="width:14%"><col style="width:13%"><col style="width:13%"><col style="width:24%">
+              </colgroup>
+              <thead><tr>
+                <th>Outlet</th><th>Code</th><th class="col-center">Tranche</th><th>Status</th><th class="col-center">Start Date</th><th class="col-center">End Date</th><th>Progress</th>
+              </tr></thead>
+              <tbody></tbody>
+            </table>
+            <div id="cards" class="outlet-cards" style="display:none;"></div>
+            <div id="empty-state" class="placeholder" style="display:none;">
+              <div class="placeholder__icon" id="empty-icon"></div>
+              <h3>No outlets yet</h3>
+              <p>Go to <strong>Master Tools</strong> and click <strong>Add Outlet</strong> to create your first record.</p>
+            </div>
+          </div>
+        </div>
+      </div>
+    </main>
+  </div>
+
+  <!-- ===== Outlet profile popup ===== -->
+  <div class="modal-overlay" id="profile-overlay">
+    <div class="modal">
+      <div class="modal__header profile-header">
+        <div class="profile-head__main">
+          <h3 id="profile-name"></h3>
+          <p id="profile-sub"></p>
+        </div>
+        <div id="profile-status" class="profile-head__status"></div>
+        <button class="modal__close" id="profile-close">
+          <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M18 6 6 18M6 6l12 12"/></svg>
+        </button>
+      </div>
+      <div class="modal__body" id="profile-body"></div>
+      <div class="modal__footer" id="profile-footer"></div>
+    </div>
+  </div>
+
+  <script src="js/layout.js"></script>
+  <script src="js/dialog.js"></script>
+  <script type="module" src="js/drive-preview.js"></script>
+  <script type="module">
+    import { listenOutlets, listenAllTasks, computeProgress, computeDuration, deleteOutletDeep } from './js/db.js';
+    import { trancheList } from './js/constants.js';
+    import './js/outlet-form.js';
+
+    if (window.icon) document.getElementById('empty-icon').innerHTML = icon('outlets', 34);
+
+    let outlets = [], taskCounts = {}, statusFilter = 'All', trancheSet = new Set(), sortBy = 'start', sortReverse = false, view = 'list';
+
+    const badgeMap = {'Completed':'success','Handed Over':'success','In Progress':'info','In Pipeline':'neutral','On Hold':'warn'};
+    const statusBadge = s => `<span class="badge badge--${badgeMap[s]||'neutral'}"><span class="dot"></span>${s||'—'}</span>`;
+    const fmtDateList = v => { if(!v) return '—'; const d=new Date(v); return isNaN(d)?v:d.toLocaleDateString('en-GB',{day:'2-digit',month:'short',year:'numeric'}); };
+    const fmtDateCard = v => { if(!v) return '—'; const d=new Date(v); return isNaN(d)?v:d.toLocaleDateString('en-GB',{day:'2-digit',month:'short'}); };
+
+    /* Status sort order: most-advanced lifecycle stage first */
+    const PROG_RANK = { 'Handed Over':0, 'Completed':1, 'In Progress':2, 'On Hold':3, 'In Pipeline':4 };
+    const progRank = s => (s in PROG_RANK ? PROG_RANK[s] : 99);
+    const pctOf = o => computeProgress(taskCounts[o.id] || []);
+    const modifiedMs = o => {
+      const v = o.updatedAt || o.createdAt;
+      if (!v) return 0;
+      if (typeof v.toMillis === 'function') return v.toMillis();
+      if (typeof v.seconds === 'number') return v.seconds * 1000;
+      const t = new Date(v).getTime(); return isNaN(t) ? 0 : t;
+    };
+
+    function sorted(list){
+      const a = [...list];
+      if (sortBy==='start') a.sort((x,y)=>((x.rsm?.startDate)||'9999').localeCompare((y.rsm?.startDate)||'9999'));
+      else if (sortBy==='az') a.sort((x,y)=>(x.name||'').localeCompare(y.name||''));
+      else if (sortBy==='modified') a.sort((x,y)=>modifiedMs(y)-modifiedMs(x));          // newest first
+      else if (sortBy==='status') a.sort((x,y)=>progRank(x.status)-progRank(y.status) || (x.name||'').localeCompare(y.name||''));
+      else if (sortBy==='progress') a.sort((x,y)=>pctOf(y)-pctOf(x) || (x.name||'').localeCompare(y.name||''));  // highest % first
+      if (sortReverse) a.reverse();
+      return a;
+    }
+    function filtered(){
+      let list = outlets;
+      if (trancheSet.size) list = list.filter(o => trancheSet.has(Number(o.tranche)));
+      if (statusFilter !== 'All') list = list.filter(o => o.status === statusFilter);
+      return sorted(list);
+    }
+
+    function render(){
+      const table = document.getElementById('outlets-table');
+      const cards = document.getElementById('cards');
+      const empty = document.getElementById('empty-state');
+      const list = filtered();
+      if (!list.length){ table.style.display='none'; cards.style.display='none'; empty.style.display='flex'; return; }
+      empty.style.display='none';
+
+      if (view==='list'){
+        cards.style.display='none'; table.style.display='';
+        table.querySelector('tbody').innerHTML = list.map(o => {
+          const pct = computeProgress(taskCounts[o.id]||[]);
+          return `<tr data-id="${o.id}" style="cursor:pointer">
+            <td><span style="font-weight:600;font-size:14.5px;">${o.name}</span></td>
+            <td style="color:var(--text-muted);">${o.code||'—'}</td>
+            <td class="col-center"><span class="badge badge--neutral">T${o.tranche||'-'}</span></td>
+            <td>${statusBadge(o.status)}</td>
+            <td class="col-center" style="color:var(--text-muted);white-space:nowrap;">${fmtDateList(o.rsm?.startDate)}</td>
+            <td class="col-center" style="color:var(--text-muted);white-space:nowrap;">${fmtDateList(o.rsm?.endDate)}</td>
+            <td><div style="display:flex;align-items:center;gap:10px;min-width:120px;"><div class="progress" style="flex:1;"><div class="progress__fill" style="width:${pct}%;"></div></div><span style="font-size:12px;color:var(--text-muted);width:34px;">${pct}%</span></div></td>
+          </tr>`;
+        }).join('');
+        table.querySelectorAll('tbody tr').forEach(tr => tr.onclick = () => openProfile(tr.dataset.id));
+      } else {
+        table.style.display='none'; cards.style.display='grid';
+        cards.innerHTML = list.map(o => {
+          const pct = computeProgress(taskCounts[o.id]||[]);
+          return `<div class="outlet-card" data-id="${o.id}">
+            <div class="outlet-card__top"><div><div class="outlet-card__name">${o.name}</div><div class="outlet-card__code">${o.code||'—'}</div></div><span class="badge badge--neutral">T${o.tranche||'-'}</span></div>
+            <div class="outlet-card__meta" style="justify-content:space-between;gap:8px;"><span style="flex-shrink:0;">${statusBadge(o.status)}</span><span style="font-size:11px;color:var(--text-muted);white-space:nowrap;flex-shrink:1;min-width:0;overflow:hidden;text-overflow:ellipsis;text-align:right;">${fmtDateCard(o.rsm?.startDate)} – ${fmtDateCard(o.rsm?.endDate)}</span></div>
+            <div style="display:flex;align-items:center;gap:10px;"><div class="progress" style="flex:1;"><div class="progress__fill" style="width:${pct}%;"></div></div><span style="font-size:12px;color:var(--text-muted);">${pct}%</span></div>
+          </div>`;
+        }).join('');
+        cards.querySelectorAll('.outlet-card').forEach(c => c.onclick = () => openProfile(c.dataset.id));
+      }
+    }
+
+    /* profile popup */
+    const pOverlay = document.getElementById('profile-overlay');
+    document.getElementById('profile-close').onclick = () => pOverlay.classList.remove('open');
+    pOverlay.onclick = e => { if (e.target===pOverlay) pOverlay.classList.remove('open'); };
+
+    const rsmLabels = {amendmentApproval:'Amendment approval',siteVisit:'Site visit',boq:'BOQ',supplierQuotes:'Supplier Quotes',negotiation:'Negotiation',tenderApproval:'Tender committee approval',scm:'SCM',advanceRelease:'Advance release date'};
+    const rsmBadge = v => { const m={'Done':'success','Ongoing':'info','Hold':'warn'}; return `<span class="badge badge--${m[v]||'neutral'}">${v||'—'}</span>`; };
+    const EDIT = '<svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="margin-right:6px;vertical-align:-2px;"><path d="M11 4H4a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2v-7"/><path d="M18.5 2.5a2.12 2.12 0 0 1 3 3L12 15l-4 1 1-4Z"/></svg>';
+
+    function openProfile(id){
+      const o = outlets.find(x=>x.id===id); if (!o) return;
+      const dur = computeDuration(o.rsm?.startDate, o.rsm?.endDate) || '—';
+      const rsmHtml = Object.keys(rsmLabels).map(k => {
+        const date = o.rsm?.[k+'Date'];
+        const right = (k==='advanceRelease')
+          ? `<span style="font-size:11.5px;color:var(--text-muted)">${date||'—'}</span>`
+          : `${rsmBadge(o.rsm?.[k])}${date?`<span style="font-size:10.5px;color:var(--text-light);margin-left:6px">${date}</span>`:''}`;
+        return `<div class="rsm-chip"><span>${rsmLabels[k]}</span><span style="display:flex;align-items:center;">${right}</span></div>`;
+      }).join('');
+      // read the new suppliers[] arrays, fall back to the legacy single `supplier`
+      const supsOf = r => Array.isArray(r.suppliers) ? r.suppliers.filter(Boolean) : (r.supplier ? [r.supplier] : []);
+      const fmtDate = v => { if(!v) return ''; const d=new Date(v); return isNaN(d)?v:d.toLocaleDateString('en-GB',{day:'2-digit',month:'short',year:'numeric'}); };
+      const fabItems = (o.fabrication||[]).map(f=>{
+        const sups = supsOf(f);
+        const dt = f.expectedDate ? `<span class="fab-comp">Completion <span class="fab-date">${fmtDate(f.expectedDate)}</span></span>` : '';
+        return `<div class="fab-line"><strong>${f.category||'Fabrication'}</strong><span class="fab-sup">${sups.join(', ')||'—'}</span>${dt}</div>`;
+      });
+      const fabHtml = fabItems.length ? fabItems.join('') : '<span class="report-empty">No fabrication items.</span>';
+      const supItems = (o.otherSuppliers||[]).map(s=>{
+        const sups = supsOf(s);
+        return `<div class="fab-line"><strong>${s.type||'—'}</strong><span class="fab-sup">${sups.join(', ')||'—'}</span></div>`;
+      });
+      const siteHtml = supItems.length ? supItems.join('') : '<span class="report-empty">No site works.</span>';
+
+      // header — outlet identity moves up here
+      document.getElementById('profile-name').textContent = o.name || '—';
+      document.getElementById('profile-sub').innerHTML = `${o.code||'—'} &middot; Tranche ${o.tranche||'-'}`;
+      document.getElementById('profile-status').innerHTML = statusBadge(o.status);
+
+      document.getElementById('profile-body').innerHTML = `
+        <div class="report-block report-block--summary">
+          <div class="report-grid">
+            <div class="report-item"><label>Start Date</label><span>${o.rsm?.startDate||'—'}</span></div>
+            <div class="report-item"><label>End Date</label><span>${o.rsm?.endDate||'—'}</span></div>
+            <div class="report-item"><label>Project Duration</label><span>${dur}</span></div>
+            <div class="report-item"><label>Progress</label>
+              <div class="report-progress"><div class="progress"><div class="progress__fill" style="width:${computeProgress(taskCounts[o.id]||[])}%"></div></div><span style="font-size:12.5px;color:var(--text-muted);">${computeProgress(taskCounts[o.id]||[])}%</span></div>
+            </div>
+          </div>
+        </div>
+        <div class="report-block">
+          <div class="report-section-title">RSM Details</div>
+          <div class="rsm-grid">${rsmHtml}</div>
+        </div>
+        <div class="report-block">
+          <div class="report-section-title">Fabrication</div>${fabHtml}
+        </div>
+        <div class="report-block">
+          <div class="report-section-title">Site Works</div>${siteHtml}
+        </div>
+        <div class="report-block">
+          <div class="report-section-title">Remarks</div>
+          <div style="font-size:13px;color:var(--text-muted);">${o.remarks||'—'}</div>
+        </div>`;
+
+      document.getElementById('profile-footer').innerHTML = `
+        <button class="btn btn--ghost" id="p-draw">View Drawings</button>
+        <button class="btn btn--ghost" id="p-cp">View Critical Path</button>
+        <button class="btn btn--primary" id="p-edit">${EDIT}Edit Info</button>
+        <button class="btn btn--danger" id="p-del" style="margin-left:auto;">Delete Outlet</button>`;
+
+      document.getElementById('p-draw').onclick = () => {
+        if (o.drawingsLink) window.openDrivePreview(o.drawingsLink, o.name);
+        else window.uiAlert('No drawings link has been added for this outlet yet.', { type:'info', title:'No drawings link' });
+      };
+      document.getElementById('p-cp').onclick = () => location.href = 'timeline.html?outlet=' + o.id;
+      document.getElementById('p-edit').onclick = () => { pOverlay.classList.remove('open'); window.openOutletForm(o.id); };
+      document.getElementById('p-del').onclick = async () => {
+        const ok = await window.uiConfirm(`Delete "${o.name}" and ALL of its records, including the critical path?\nThis action cannot be undone.`, { type:'danger', title:'Delete outlet', confirmText:'Delete' });
+        if (!ok) return;
+        try { await deleteOutletDeep(o.id); pOverlay.classList.remove('open'); }
+        catch(err){ console.error(err); window.uiAlert('Delete failed: ' + err.message, { type:'danger', title:'Delete failed' }); }
+      };
+      pOverlay.classList.add('open');
+    }
+    /* let other modules (e.g. the outlet form's "Open Outlet" button) open a
+       profile directly */
+    window.openOutletProfile = openProfile;
+
+    /* controls */
+    function renderTrancheTabs(){
+      const host = document.getElementById('tranche-tabs');
+      host.innerHTML = trancheList(outlets).map(t => `<button data-t="${t}" class="${trancheSet.has(t)?'active':''}">Tranche ${t}</button>`).join('');
+      host.querySelectorAll('button').forEach(b => b.onclick = () => {
+        const t = Number(b.dataset.t);
+        if (trancheSet.has(t)) { trancheSet.delete(t); b.classList.remove('active'); }
+        else { trancheSet.add(t); b.classList.add('active'); }
+        render();
+      });
+    }
+    renderTrancheTabs();
+    document.querySelectorAll('#status-tabs button').forEach(b => b.onclick = () => {
+      document.querySelectorAll('#status-tabs button').forEach(x=>x.classList.remove('active'));
+      b.classList.add('active'); statusFilter = b.dataset.f; render();
+    });
+    const sortMenu = document.getElementById('sort-menu');
+    document.getElementById('add-outlet-btn').onclick = () => window.openOutletForm && window.openOutletForm();
+    document.getElementById('sort-btn').onclick = e => { e.stopPropagation(); sortMenu.classList.toggle('open'); };
+    sortMenu.onclick = e => e.stopPropagation();
+    document.addEventListener('click', () => sortMenu.classList.remove('open'));
+    sortMenu.querySelectorAll('button[data-s]').forEach(b => b.onclick = () => {
+      sortMenu.querySelectorAll('button[data-s]').forEach(x=>x.classList.remove('active'));
+      b.classList.add('active'); sortBy = b.dataset.s; render();
+    });
+    const reverseBtn = document.getElementById('sort-reverse');
+    reverseBtn.onclick = () => { sortReverse = !sortReverse; reverseBtn.classList.toggle('on', sortReverse); render(); };
+    document.querySelectorAll('#view-toggle button').forEach(b => b.onclick = () => {
+      document.querySelectorAll('#view-toggle button').forEach(x=>x.classList.remove('active'));
+      b.classList.add('active'); view = b.dataset.v; render();
+    });
+
+    window.showBusy && window.showBusy('Loading outlets…');
+    let _firstLoad = true;
+    const _doneLoading = () => { if (_firstLoad){ _firstLoad = false; window.hideBusy && window.hideBusy(); } };
+    let _deepLinked = false;
+    listenOutlets(list => {
+      outlets = list; renderTrancheTabs(); render(); _doneLoading();
+      if (!_deepLinked){
+        const qid = new URLSearchParams(location.search).get('outlet');
+        if (qid && outlets.some(o => o.id === qid)){ _deepLinked = true; openProfile(qid); }
+      }
+    });
+    listenAllTasks(all => { taskCounts = {}; all.forEach(t => (taskCounts[t.outletRef]=taskCounts[t.outletRef]||[]).push(t)); render(); });
+  </script>
+</body>
+</html>

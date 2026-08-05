@@ -1,0 +1,70 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Supplier Management &middot; MoonShot</title>
+  <link rel="stylesheet" href="css/style.css" />
+</head>
+<body data-page="suppliers" data-title="Supplier Management" data-subtitle="Suppliers, contacts &amp; assigned scopes">
+  <div class="app">
+    <div id="sidebar-mount"></div>
+    <main class="main">
+      <div id="header-mount"></div>
+
+      <div class="content supx-wrap">
+        <div class="card">
+          <div class="card-head supx-head">
+            <div class="supx-left">
+              <div class="supx-search">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="11" cy="11" r="8"/><path d="m21 21-4.3-4.3"/></svg>
+                <input id="sup-search" type="text" placeholder="Search outlets…">
+              </div>
+              <div class="pill-tabs" id="sup-tabs">
+                <button class="active" data-tab="outlet">By Outlet</button>
+                <button data-tab="supplier">By Supplier</button>
+                <button data-tab="worktype">By Work Type</button>
+              </div>
+              <div class="supx-divider" id="sup-divider"></div>
+              <div id="sup-tranchemount" class="supx-tranchemount"></div>
+            </div>
+            <div class="supx-right">
+              <button class="btn-add-pill supx-pdf" id="sup-pdf" title="Export the current view to PDF">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/></svg>
+                Export PDF
+              </button>
+              <button class="btn-add-pill" id="sup-manage" title="Manage work types &amp; suppliers">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12.22 2h-.44a2 2 0 0 0-2 2v.18a2 2 0 0 1-1 1.73l-.43.25a2 2 0 0 1-2 0l-.15-.08a2 2 0 0 0-2.73.73l-.22.38a2 2 0 0 0 .73 2.73l.15.1a2 2 0 0 1 1 1.72v.51a2 2 0 0 1-1 1.74l-.15.09a2 2 0 0 0-.73 2.73l.22.38a2 2 0 0 0 2.73.73l.15-.08a2 2 0 0 1 2 0l.43.25a2 2 0 0 1 1 1.73V20a2 2 0 0 0 2 2h.44a2 2 0 0 0 2-2v-.18a2 2 0 0 1 1-1.73l.43-.25a2 2 0 0 1 2 0l.15.08a2 2 0 0 0 2.73-.73l.22-.39a2 2 0 0 0-.73-2.73l-.15-.08a2 2 0 0 1-1-1.74v-.5a2 2 0 0 1 1-1.74l.15-.09a2 2 0 0 0 .73-2.73l-.22-.38a2 2 0 0 0-2.73-.73l-.15.08a2 2 0 0 1-2 0l-.43-.25a2 2 0 0 1-1-1.73V4a2 2 0 0 0-2-2z"/><circle cx="12" cy="12" r="3"/></svg>
+                Manage Catalog
+              </button>
+              <div class="menu-wrap">
+                <button class="icon-plain" id="sup-sort-btn" title="Sort">
+                  <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M11 5h10"/><path d="M11 9h7"/><path d="M11 13h4"/><path d="m3 17 3 3 3-3"/><path d="M6 18V4"/></svg>
+                </button>
+                <div class="menu menu--right" id="sup-sort-menu"></div>
+              </div>
+            </div>
+          </div>
+
+          <div class="supx-scroll" id="sup-scroll">
+            <div id="sup-outlet"></div>
+            <div id="sup-supplier" style="display:none;"></div>
+            <div id="sup-worktype" style="display:none;"></div>
+          </div>
+        </div>
+      </div>
+    </main>
+  </div>
+
+  <div id="print-holder"></div>
+  <div id="sup-tip"></div>
+
+  <script src="js/layout.js"></script>
+  <script src="js/dialog.js"></script>
+  <script type="module" src="js/drive-preview.js"></script>
+  <script type="module">
+    import { initSuppliers } from './js/suppliers.js';
+    initSuppliers();
+  </script>
+</body>
+</html>

@@ -1,0 +1,135 @@
+rules_version = '2';
+
+/* ============================================================
+   MOONSHOT — Firestore security rules
+   Paste into Firebase console → Firestore → Rules → Publish.
+
+   WHAT WAS BROKEN IN THE PREVIOUS RULESET
+   ---------------------------------------
+   1. collectionGroup(fabrications) had no rule. The nested
+      outlets/{id}/{sub=**} rule does NOT authorize a collection-group
+      query — that needs its own /{path=**}/fabrications match. The
+      tasks twin was there; the fabrications one was missing.
+   2. settings/milestones had no rule. Only settings/catalog and
+      settings/supplierMeta were matched explicitly, so milestones fell
+      through to the default deny — which is why the milestone list could
+      never be saved and no Firestore document was ever created.
+   3. settings/_diagnostic (the write probe) — same reason.
+   4. users, settings/admin and settings/projects were `if true`, i.e.
+      readable AND writable by anyone on the internet. Anyone could dump
+      the user directory or overwrite the admin credential hash and take
+      over the dashboard. That existed only because admin.html had no
+      Firebase Auth session — which is now fixed (see ADMIN SETUP below),
+      so these are properly locked down here.
+   ============================================================ */
+
+service cloud.firestore {
+  match /databases/{database}/documents {
+
+    function signedIn() {
+      return request.auth != null;
+    }
+
+    /* An admin is a signed-in user who has a doc in /admins keyed by their uid.
+       That collection is never writable from the client, so admin rights can
+       only be granted from the Firebase console. */
+    function isAdmin() {
+      return signedIn() &&
+             exists(/databases/$(database)/documents/admins/$(request.auth.uid));
+    }
+
+    /* ---------- WHO IS AN ADMIN ---------- */
+    match /admins/{uid} {
+      allow read:  if signedIn();   // the dashboard checks its own membership
+      allow write: if false;        // grant/revoke from the Firebase console only
+    }
+
+    /* ---------- OUTLETS (+ tasks / fabrications subcollections) ---------- */
+    match /outlets/{outletId} {
+      allow read, write: if signedIn();
+      match /{sub=**} {
+        allow read, write: if signedIn();
+      }
+    }
+
+    /* ---------- COLLECTION-GROUP QUERIES ----------
+       listenAllTasks()       -> collectionGroup(db, "tasks")
+       listenAllFabrication() -> collectionGroup(db, "fabrications")
+       A collection-group query is NOT covered by the nested rule above; it
+       needs a match at any depth or the listener silently returns nothing. */
+    match /{path=**}/tasks/{taskId} {
+      allow read: if signedIn();
+    }
+    match /{path=**}/fabrications/{fabId} {
+      allow read: if signedIn();
+    }
+
+    /* ---------- SETTINGS ----------
+       Covers every settings doc the app uses, present and future:
+         settings/catalog       work types + suppliers
+         settings/supplierMeta  supplier contacts
+         settings/milestones    the milestone list
+         settings/projects      project picker list
+         settings/_diagnostic   self-cleaning write probe (Firestore Check)
+       settings/admin is the obsolete credential hash — no longer used for
+       auth, and no longer writable by anyone. */
+    match /settings/{docId} {
+      allow read:  if signedIn();
+      allow write: if signedIn() && docId != 'admin';
+    }
+
+    /* ---------- USER PROFILES ----------
+       Anyone signed in can read the directory (avatars, names on tasks).
+       You may only write your OWN profile — unless you are an admin, who can
+       block / unblock / delete users from the dashboard. */
+    match /users/{uid} {
+      allow read:  if signedIn();
+      allow write: if signedIn() && (request.auth.uid == uid || isAdmin());
+    }
+
+    /* ---------- LOGIN HISTORY ----------
+       Every user records their own sign-in; the dashboard lists them.
+       The dashboard now has a real auth session, so this no longer needs
+       to be open to the world. */
+    match /logins/{loginId} {
+      allow read, write: if signedIn();
+    }
+
+    /* ---------- ACTIVITY FEED ---------- */
+    match /updateNotes/{noteId} {
+      allow read, write: if signedIn();
+    }
+
+    /* Default deny. */
+    match /{document=**} {
+      allow read, write: if false;
+    }
+  }
+}
+
+/* ============================================================
+   ADMIN SETUP — do this ONCE, or the dashboard cannot sign in.
+
+   The old admin gate only hashed a password and set a browser flag; it never
+   created a Firebase Auth session, so `request.auth` was null on admin.html
+   and every read there was denied. That is why the login history never loaded.
+   The dashboard now signs in with a real Firebase Auth account.
+
+   1. Firebase console → Authentication → Users → Add user
+        Email:    admin@moonshot.keells      (any real-looking email)
+        Password: <choose a strong one>
+      Copy the User UID it generates.
+
+   2. Firebase console → Firestore → Start collection
+        Collection ID:  admins
+        Document ID:    <paste that User UID>
+        Field:          note (string) = "Dilshan - admin"
+      (The document only has to exist; the fields don't matter.)
+
+   3. Publish these rules.
+
+   4. Sign in to the dashboard with the email + password from step 1.
+
+   To add another admin later, repeat steps 1–2. To revoke, delete their
+   /admins/{uid} document. Admin rights can never be granted from the app.
+   ============================================================ */

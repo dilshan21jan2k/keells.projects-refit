@@ -1,0 +1,76 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Fabrication Tracker &middot; MoonShot</title>
+  <link rel="stylesheet" href="css/style.css" />
+</head>
+<body data-page="fabrication" data-title="Fabrication Tracker" data-subtitle="Supplier fabrication, delivery &amp; installation">
+  <div class="app">
+    <div id="sidebar-mount"></div>
+    <main class="main">
+      <div id="header-mount"></div>
+
+      <div class="content fabx-wrap">
+        <div class="card">
+          <div class="card-head fabx-head">
+            <!-- ROW 1: search · tranche · outlet · supplier ....... export · add · sort -->
+            <div class="fabx-row1">
+              <div class="fabx-left">
+                <div class="fabx-search">
+                  <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="11" cy="11" r="8"/><path d="m21 21-4.3-4.3"/></svg>
+                  <input id="fab-search" type="text" placeholder="Search outlet, work type or supplier…">
+                </div>
+                <div class="fabx-scope" id="fab-tranchefilter"></div>
+                <div class="fabx-scope" id="fab-outletfilter"></div>
+                <div class="fabx-scope" id="fab-supfilter"></div>
+              </div>
+              <div class="fabx-right">
+                <button class="btn-add-pill fabx-export" id="fab-export" title="Export this outlet's fabrication to PDF" style="display:none;">
+                  <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/></svg>
+                  Export PDF
+                </button>
+                <button class="btn-add-pill" id="fab-add" title="Add a fabrication item">
+                  <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><line x1="12" y1="5" x2="12" y2="19"/><line x1="5" y1="12" x2="19" y2="12"/></svg>
+                  Add Item
+                </button>
+                <div class="menu-wrap">
+                  <button class="icon-plain" id="fab-sortbtn" title="Sort">
+                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M11 5h10"/><path d="M11 9h7"/><path d="M11 13h4"/><path d="m3 17 3 3 3-3"/><path d="M6 18V4"/></svg>
+                  </button>
+                  <div class="menu menu--right" id="fab-sortmenu">
+                    <div class="menu__label">Sort by</div>
+                    <button data-s="date" class="active">Expected date (soonest)</button>
+                    <button data-s="date-desc">Expected date (latest)</button>
+                    <button data-s="outlet">Outlet</button>
+                    <button data-s="worktype">Work type</button>
+                    <button data-s="stage">Stage</button>
+                  </div>
+                </div>
+              </div>
+            </div>
+            <!-- ROW 2: stage status filters -->
+            <div class="pill-tabs fabx-stagepills" id="fab-stages"></div>
+          </div>
+
+          <div id="fab-tablewrap" class="fabx-tablewrap"></div>
+
+          <div id="fab-empty" class="placeholder" style="display:none;">
+            <div class="placeholder__icon" id="fab-empty-icon"></div>
+            <h3>Nothing to track yet</h3>
+            <p id="fab-empty-msg">No fabrication items yet.</p>
+          </div>
+        </div>
+      </div>
+    </main>
+  </div>
+
+  <script src="js/layout.js"></script>
+  <script src="js/dialog.js"></script>
+  <script type="module">
+    import { initFabrication } from './js/fabrication.js';
+    initFabrication();
+  </script>
+</body>
+</html>

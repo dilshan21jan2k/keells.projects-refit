@@ -1,0 +1,684 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Project Calendar &middot; MoonShot</title>
+  <link rel="stylesheet" href="css/style.css" />
+</head>
+<body data-page="calendar" data-title="Project Calendar" data-subtitle="">
+  <div class="app">
+    <div id="sidebar-mount"></div>
+    <main class="main">
+      <div id="header-mount"></div>
+      <div class="content">
+
+        <div class="cal-toprow">
+          <div class="card cal-period-card">
+            <span class="cal-period" id="cal-period"></span>
+          </div>
+          <div class="card cal-nav-card">
+            <div class="cal-nav">
+              <button class="cal-navbtn" id="cal-prev" title="Previous"></button>
+              <button class="cal-today-btn" id="cal-today">Today</button>
+              <button class="cal-navbtn" id="cal-next" title="Next"></button>
+            </div>
+          </div>
+          <div class="card cal-ctrl-card">
+            <div class="cal-controls">
+              <div class="pill-tabs cal-views" id="cal-views">
+                <button data-view="month" class="active">Month</button>
+                <button data-view="week">Week</button>
+              </div>
+              <div class="cal-vline"></div>
+              <div class="cal-filters" id="cal-filters">
+                <button data-cat="task" class="active">Tasks</button>
+                <button data-cat="milestone">Milestones</button>
+                <button data-cat="fabrication">Fabrications</button>
+                <button data-cat="supplier">Supplier Tasks</button>
+              </div>
+              <div class="cal-vline"></div>
+              <div id="cal-outlet-wrap" class="cal-outlet-wrap"></div>
+            </div>
+          </div>
+        </div>
+
+        <div class="card cal-grid-card cal-grid-card--flush">
+          <div class="cal-wrap">
+            <div id="cal-body"></div>
+          </div>
+        </div>
+
+      </div>
+    </main>
+  </div>
+
+  <!-- floating: open the milestone table (only while the Milestones filter is active) -->
+  <button class="mst-fab" id="mst-fab" hidden title="View milestones as a table">
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="3" width="18" height="18" rx="2"/><path d="M3 9h18"/><path d="M3 15h18"/><path d="M9 3v18"/></svg>
+    <span>Milestone Table</span>
+  </button>
+
+  <!-- date popup -->
+  <div class="cal-pop-overlay" id="cal-pop">
+    <div class="cal-pop">
+      <div class="cal-pop__head"><h3 id="cal-pop-title"></h3>
+        <div class="cal-pop__headbtns">
+          <button class="cal-pop__print" id="cal-pop-save" title="Save as PDF (A4 Portrait)"></button>
+          <button class="cal-pop__print" id="cal-pop-print" title="Print (A4 Portrait)"></button>
+          <button class="cal-pop__close" id="cal-pop-close"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M18 6 6 18M6 6l12 12"/></svg></button>
+        </div>
+      </div>
+      <div class="cal-pop__body" id="cal-pop-body"></div>
+    </div>
+  </div>
+
+  <!-- off-screen container used only for printing -->
+  <div id="print-holder"></div>
+
+  <script src="js/layout.js"></script>
+  <script type="module">
+    import './js/milestone-table.js';
+    import { listenOutlets, listenAllTasks } from './js/db.js';
+    import { customSelect, outletColor } from './js/ui.js';
+    import { onCatalog, getLive } from './js/catalog.js';
+    import { catalogGroups } from './js/constants.js';
+
+    const CHEVL = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m15 18-6-6 6-6"/></svg>';
+    const CHEVR = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m9 18 6-6-6-6"/></svg>';
+    const FLAG  = '<svg viewBox="0 0 24 24" fill="currentColor"><path d="M5 2a1 1 0 0 0-1 1v18a1 1 0 0 0 2 0v-6h11.5a1 1 0 0 0 .77-1.64L15.3 9l3.97-4.36A1 1 0 0 0 18.5 3H6V3a1 1 0 0 0-1-1z"/></svg>';
+    const PRINT = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="6 9 6 2 18 2 18 9"/><path d="M6 18H4a2 2 0 0 1-2-2v-5a2 2 0 0 1 2-2h16a2 2 0 0 1 2 2v5a2 2 0 0 1-2 2h-2"/><rect x="6" y="14" width="12" height="8"/></svg>';
+    const SAVE  = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M19 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11l5 5v11a2 2 0 0 1-2 2z"/><polyline points="17 21 17 13 7 13 7 21"/><polyline points="7 3 7 8 15 8"/></svg>';
+    document.getElementById('cal-prev').innerHTML = CHEVL;
+    document.getElementById('cal-next').innerHTML = CHEVR;
+    document.getElementById('cal-pop-print').innerHTML = PRINT;
+    document.getElementById('cal-pop-save').innerHTML = SAVE;
+
+    const DOW = ['Monday','Tuesday','Wednesday','Thursday','Friday','Saturday','Sunday'];
+    const MONTHS = ['January','February','March','April','May','June','July','August','September','October','November','December'];
+
+    const iso = d => `${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,'0')}-${String(d.getDate()).padStart(2,'0')}`;
+    const parse = s => { if(!s) return null; const x=new Date(s+'T00:00:00'); return isNaN(x)?null:x; };
+    const today = new Date(); today.setHours(0,0,0,0);
+    const todayISO = iso(today);
+    const addDays = (d,n) => { const x=new Date(d); x.setDate(x.getDate()+n); return x; };
+    const mondayIndex = d => (d.getDay()+6)%7;
+    const ord = n => { const s=['th','st','nd','rd'], v=n%100; return n+(s[(v-20)%10]||s[v]||s[0]); };
+    const dm  = dISO => { const d=parse(dISO); return `${d.getDate()} ${MONTHS[d.getMonth()]}`; };             // 27 June
+    const dmShort = dISO => { const d=parse(dISO); return `${d.getDate()} ${MONTHS[d.getMonth()].slice(0,3)}`; }; // 27 Jun
+    const dmy = dISO => { const d=parse(dISO); return `${ord(d.getDate())} ${MONTHS[d.getMonth()]} ${d.getFullYear()}`; };
+
+    let outlets = [], outletMap = {}, rawTasks = [];
+    let view = 'month';
+    let cat = 'task';   // EXCLUSIVE filter: task | milestone | fabrication | supplier
+    let selOutlet = '';
+    let cursor = new Date(today);
+
+    /* supplier -> work-type (group) lookup from the live catalog */
+    let supGroupMap = {};
+    function rebuildSupGroups(){
+      const c = getLive(); supGroupMap = {};
+      catalogGroups(c).forEach(g => (c.suppliersByType?.[g]||[]).forEach(s => { if(!supGroupMap[s]) supGroupMap[s]=g; }));
+    }
+    const supGroup = s => supGroupMap[s] || '';
+
+    const $ = id => document.getElementById(id);
+    const esc = s => String(s==null?'':s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+    const plain = h => { const d=document.createElement('div'); d.innerHTML=h||''; return (d.textContent||'').replace(/\s+/g,' ').trim(); };
+
+    /* unified entries: tasks (carry their own suppliers[] + milestone) and fabrications (by expectedDate) */
+    let entries = [];
+    function buildEntries(){
+      const out = [];
+      rawTasks.forEach(t => {
+        const sups = Array.isArray(t.suppliers) ? t.suppliers.filter(Boolean) : [];
+        out.push({ source:'task', id:t.id, name:t.name||'Untitled task', start:t.startDate||'', end:t.endDate||t.startDate||'',
+          status:t.status||'', outletRef:t.outletRef, responsible:t.responsible||'', department:t.department||'',
+          suppliers:sups, milestone: !!t.milestone });
+      });
+      outlets.forEach(o => (o.fabrication||[]).forEach(f => {
+        if (!f.expectedDate) return;
+        const sups = Array.isArray(f.suppliers) ? f.suppliers.filter(Boolean) : (f.supplier ? [f.supplier] : []);
+        out.push({ source:'fab', id:o.id+'-'+(f.category||'')+'-'+f.expectedDate,
+          name:(f.category||'Fabrication'), start:f.expectedDate, end:f.expectedDate,
+          status:'', outletRef:o.id, suppliers:sups, category:f.category||'', expectedDate:f.expectedDate||'', milestone:false });
+      }));
+      entries = out;
+    }
+    const inOutlet = e => !selOutlet || e.outletRef===selOutlet;
+    const onDay = (arr, dISO) => arr.filter(e => e.start <= dISO && (e.end||e.start) >= dISO);
+
+    const isHandover = n => /hand\s*-?\s*over/i.test(n||'');
+    const isOverdue  = e => { const en=e.end||e.start; return en && en < todayISO && e.status!=='Completed'; };
+
+    /* month-chip colour key (status-based; On Hold included) */
+    function monthCat(e){
+      if (e.source==='fab') return 'fab';
+      if (isHandover(e.name)) return 'handover';
+      if (e.status==='Completed')   return 'done';
+      if (e.status==='In Progress') return 'progress';
+      if (e.status==='On Hold')     return 'hold';
+      const en=e.end||e.start;
+      if (en && en < todayISO) return 'overdue';
+      return 'none';
+    }
+    /* richer label + colour key for popup status pills */
+    function category(e){
+      if (e.source==='fab') return { key:'fab', label:'Expected' };
+      if (isOverdue(e))  return { key:'overdue',  label:'Overdue' };
+      if (isHandover(e.name)) return { key:'handover', label:'Handover' };
+      if (e.status==='Completed')   return { key:'done',     label:'Completed' };
+      if (e.status==='In Progress') return { key:'progress', label:'In Progress' };
+      if (e.status==='On Hold')     return { key:'hold',     label:'On Hold' };
+      const en=e.end||e.start;
+      if (en && en > todayISO) return { key:'upcoming', label:'Scheduled' };
+      return { key:'none', label:'Scheduled' };
+    }
+    const KEY_PILL = {
+      done:['var(--c-success-bg)','var(--c-success)'], progress:['var(--c-info-bg)','var(--c-info)'],
+      hold:['var(--c-warn-bg)','var(--c-warn)'], overdue:['var(--c-danger-bg)','var(--c-danger)'],
+      handover:['#ece3fb','#7c3aed'], upcoming:['#bdc5c0','#374039'], none:['#bdc5c0','#374039']
+    };
+    function statusPill(e){ const c=category(e); const col=KEY_PILL[c.key]||KEY_PILL.none;
+      return `<span class="cal-pop__stpill" style="background:${col[0]};color:${col[1]}">${esc(c.label)}</span>`; }
+
+    const outletName = id => outletMap[id]?.name || '';
+    const outletPill = id => { const o=outletMap[id]; if(!o) return ''; const c=outletColor(id);
+      return `<span class="cal-outlet-pill" style="background:${c.bg};color:${c.fg}">${esc(o.name)}</span>`; };
+
+    /* ---------- supplier helpers ---------- */
+    const taskEntriesOnDay = dISO => entries.filter(e => e.source==='task' && inOutlet(e) && e.start && e.start<=dISO && (e.end||e.start)>=dISO);
+    function supplierMapOnDay(dISO){
+      const m = {}; taskEntriesOnDay(dISO).forEach(e => (e.suppliers||[]).forEach(s => { (m[s] = m[s] || new Set()).add(e.outletRef); }));
+      return m;
+    }
+    const dayHasConflict = dISO => Object.values(supplierMapOnDay(dISO)).some(set => set.size > 1);
+
+    /* ---------- per-day items, following the single ACTIVE filter ---------- */
+    function dayItems(dISO){
+      const out = [];
+      const tasksToday = taskEntriesOnDay(dISO);
+      if (cat==='task')
+        tasksToday.forEach(e => out.push({ label:plain(e.name), cat:monthCat(e), outletRef:e.outletRef, milestone:!!e.milestone }));
+      else if (cat==='milestone')
+        tasksToday.filter(e=>e.milestone).forEach(e => out.push({ label:plain(e.name), cat:monthCat(e), outletRef:e.outletRef, milestone:true }));
+      else if (cat==='fabrication')
+        entries.filter(e => e.source==='fab' && inOutlet(e) && e.start===dISO).forEach(e => out.push({ label:e.name, cat:'fab', outletRef:e.outletRef, milestone:false }));
+      let hasConflict = false;
+      if (cat==='supplier'){
+        const m = supplierMapOnDay(dISO);
+        Object.keys(m).sort().forEach(s => { const cf=m[s].size>1; if(cf) hasConflict=true; out.push({ label:s, cat:'supplier', conflict:cf }); });
+      }
+      /* the flag only marks milestone dates in the task & milestone views */
+      const hasMilestone = (cat==='task'||cat==='milestone') && tasksToday.some(e => e.milestone);
+      return { items: out, hasConflict, hasMilestone };
+    }
+    /* month chip — no inline flag (the flag lives only at the cell's top-right) */
+    const chipHtml = it => `<div class="cal-chip cat-${it.cat}${it.conflict?' cal-chip--conflict':''}">${esc(it.label)}</div>`;
+
+    /* ---------- date popup ---------- */
+    let popDayISO = null;
+    function openPopup(dISO){
+      popDayISO = dISO;
+      $('cal-pop-title').textContent = dmy(dISO).replace(/^(\d+\w+)/, m => `${DOW[mondayIndex(parse(dISO))]}, ${m}`);
+      const all = entries.filter(inOutlet);
+      const dayTasks = onDay(all.filter(e=>e.source==='task'), dISO);
+      const dayFabs  = all.filter(e=>e.source==='fab' && e.expectedDate===dISO);
+      const supMap   = supplierMapOnDay(dISO);
+
+      /* tasks — outlet | description (ends with a fullstop), with a status pill trailing it */
+      const withStop = s => { s=(s||'').trim(); return s && !/[.!?]$/.test(s) ? s+'.' : s; };
+      const taskRows = dayTasks.length
+        ? `<table class="cal-pop__table"><tbody>${dayTasks.map(e=>
+            `<tr><td class="cal-pop__otd">${outletPill(e.outletRef)}</td><td class="cal-pop__dtd">${esc(withStop(plain(e.name)))}${e.milestone?'<span class="cal-pop__mileflag">'+FLAG+'</span>':''} ${statusPill(e)}</td></tr>`).join('')}</tbody></table>`
+        : `<div class="cal-pop__none">No tasks on this day.</div>`;
+
+      /* conflict warnings — bold supplier, outlet names and the date */
+      const conflicts = Object.keys(supMap).filter(s => supMap[s].size>1).sort();
+      const warnHtml = conflicts.map(s => {
+        const names = [...supMap[s]].map(outletName).filter(Boolean).map(n=>`<b>${esc(n)}</b>`);
+        const last = names.pop();
+        const list = names.length ? `${names.join(', ')} and ${last}` : last;
+        return `<div class="cal-warn"><b>${esc(s)}</b> has jobs in ${list} on <b>${esc(dm(dISO))}</b></div>`;
+      }).join('');
+
+      /* suppliers working — name (red if clash) + work type + which outlet(s) */
+      const order = []; dayTasks.forEach(e => (e.suppliers||[]).forEach(s => { if(!order.includes(s)) order.push(s); }));
+      const supRows = order.length
+        ? order.map(s => {
+            const clash = (supMap[s]&&supMap[s].size>1);
+            const outs = supMap[s] ? [...supMap[s]].map(outletPill).join(' ') : '';
+            return `<div class="cal-pop__sup"><b class="${clash?'cal-pop__sup--clash':''}">${esc(s)}</b>${supGroup(s)?`<span class="cal-pop__wt">${esc(supGroup(s))}</span>`:''}<span class="cal-pop__supout">${outs}</span></div>`;
+          }).join('')
+        : `<div class="cal-pop__none">No suppliers scheduled on ${esc(dm(dISO))}.</div>`;
+
+      let html = '';
+      if (warnHtml) html += `<div class="cal-pop__sec cal-pop__sec--warn">${warnHtml}</div>`;
+      html += `<div class="cal-pop__sec"><div class="cal-pop__sectitle">Tasks</div>${taskRows}</div>`;
+      html += `<div class="cal-pop__sec"><div class="cal-pop__sectitle">Suppliers working on ${esc(dm(dISO))}</div>${supRows}</div>`;
+      if (dayFabs.length){
+        const fabRows = dayFabs.map(e=>`<div class="cal-pop__fab">
+            ${outletPill(e.outletRef)}
+            <div class="cal-pop__fabline">${esc(e.category||'Fabrication')} should be completed on <b>${esc(dmy(dISO))}</b></div>
+            ${(e.suppliers||[]).length?`<div class="cal-pop__fabsup">Supplier: <b>${esc(e.suppliers.join(', '))}</b></div>`:''}
+          </div>`).join('');
+        html += `<div class="cal-pop__sec"><div class="cal-pop__sectitle">Fabrication completions</div>${fabRows}</div>`;
+      }
+      $('cal-pop-body').innerHTML = html;
+      $('cal-pop').classList.add('open');
+    }
+    const closePopup = () => $('cal-pop').classList.remove('open');
+    $('cal-pop-close').onclick = closePopup;
+    $('cal-pop').addEventListener('click', e => { if (e.target === $('cal-pop')) closePopup(); });
+    $('cal-pop-print').onclick = () => outputPopupPDF(popDayISO, 'print');
+    $('cal-pop-save').onclick  = () => outputPopupPDF(popDayISO, 'save');
+
+    /* ---------- print helper (browser print → Save as PDF) ---------- */
+    function printArea(sourceEl, orientation){
+      if (!sourceEl) return;
+      /* clear anything left over from a previous print (in case afterprint didn't fire) */
+      document.querySelectorAll('#print-page-style').forEach(s=>s.remove());
+      const holder = $('print-holder'); holder.innerHTML=''; holder.appendChild(sourceEl.cloneNode(true));
+      const st = document.createElement('style'); st.id='print-page-style';
+      st.textContent = `@page { size: A4 ${orientation}; margin: ${orientation==='landscape'?'9mm':'12mm'}; }`;
+      document.head.appendChild(st);
+      document.body.classList.add('printing');
+      const cleanup = () => { document.body.classList.remove('printing'); st.remove(); holder.innerHTML=''; window.removeEventListener('afterprint', cleanup); };
+      window.addEventListener('afterprint', cleanup);
+      setTimeout(()=>window.print(), 60);
+    }
+
+    /* ---------- save the day popup as a real PDF file (A4 portrait, jsPDF) ---------- */
+    let pdfP=null;
+    function loadJsPDF(){ if(window.jspdf&&window.jspdf.jsPDF) return Promise.resolve(window.jspdf.jsPDF);
+      if(!pdfP) pdfP=new Promise((res,rej)=>{ const s=document.createElement('script'); s.src='https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js'; s.onload=()=>res(window.jspdf.jsPDF); s.onerror=()=>rej(new Error('pdf lib')); document.head.appendChild(s); }); return pdfP; }
+    function hslToRgb(str){ const m=/hsl\(\s*([\d.]+)\s*,\s*([\d.]+)%\s*,\s*([\d.]+)%/.exec(str||''); if(!m) return [120,120,120];
+      const h=+m[1]/360, s=+m[2]/100, l=+m[3]/100, a=s*Math.min(l,1-l), k=n=>(n+h*12)%12, f=n=>l-a*Math.max(-1,Math.min(k(n)-3,9-k(n),1));
+      return [Math.round(f(0)*255),Math.round(f(8)*255),Math.round(f(4)*255)]; }
+    /* ---------- build the day-popup PDF (A4 portrait, jsPDF) ----------
+       Daily task list: a bold date title, a grey "Tasks by outlets on …"
+       bar and one rounded, bordered block per outlet — a colour pill on the
+       left, the outlet's tasks (each on a single auto-fitted line, with the
+       person responsible) on the right. A matching grey "Suppliers working
+       on …" bar follows (only when there are suppliers). Both Save and Print
+       produce this exact document. */
+    async function buildPopupDoc(dISO){
+      const jsPDF = await loadJsPDF();
+      const doc = new jsPDF({ unit:'mm', format:'a4', orientation:'portrait' });
+
+      /* ---- geometry (mm) ---- */
+      const PW=210, PH=297, M=14, RW=PW-M*2;
+      const OUTW=42, RESPW=40, TASKW=RW-OUTW-RESPW;
+      const outletX=M, taskX=M+OUTW, respX=M+OUTW+TASKW, rightX=M+RW;
+      const HBH=9.5, BLOCK_GAP=4.5, ROW_H=9, PILL_H=4.4;
+      const pageBottom=PH-16, stampY=PH-8.5;
+
+      /* ---- palette ---- */
+      const C = {
+        title:[24,27,29], head:[205,209,206], headTx:[74,82,77],
+        border:[209,215,210], vdiv:[221,226,222], rowsep:[233,236,233],
+        task:[38,45,41], resp:[72,80,75], muted:[150,158,153],
+        rangeBg:[228,232,229], rangeTx:[96,104,99],
+        clashBg:[251,224,221], clashBd:[214,74,60], clashTx:[150,40,32], mile:[30,140,75]
+      };
+      const fill=c=>doc.setFillColor(c[0],c[1],c[2]);
+      const stroke=c=>doc.setDrawColor(c[0],c[1],c[2]);
+      const txt=c=>doc.setTextColor(c[0],c[1],c[2]);
+      const lineHFor=pt=>pt*1.15/doc.internal.scaleFactor;
+      const withStop=s=>{ s=(s||'').trim(); return s && !/[.!?]$/.test(s) ? s+'.' : s; };
+      const exportedStr=()=>{ const d=new Date(); const wd=d.toLocaleDateString('en-GB',{weekday:'short'});
+        const mon=MONTHS[d.getMonth()].slice(0,3), hh=String(d.getHours()).padStart(2,'0'), mm=String(d.getMinutes()).padStart(2,'0');
+        return `Exported ${wd}, ${ord(d.getDate())} ${mon} ${d.getFullYear()} · ${hh}:${mm} | keells.refit/moonshot`; };
+      /* Fit text into at most `maxLines`, reserving `reserveLast` mm at the end
+         of the final line for a trailing inline element (the date pill and/or
+         milestone flag). Keeps one line at full size when it fits; otherwise
+         drops to a slightly smaller font and wraps, clipping only in the
+         extreme. Returns { lines, fs }. */
+      const fitReserve=(text,maxW,maxLines,reserveLast)=>{
+        doc.setFont('helvetica','normal'); doc.setFontSize(9);
+        if(doc.getTextWidth(text)+reserveLast<=maxW) return { lines:[text], fs:9 };
+        let fs=8;                                              // wrapping → a touch smaller
+        for(;;){
+          doc.setFontSize(fs);
+          let lines=doc.splitTextToSize(text, maxW).slice(0,maxLines);
+          if(doc.splitTextToSize(text, maxW).length<=maxLines || fs<=6){
+            let last=lines[lines.length-1], clipped=false;
+            while(last.length>1 && doc.getTextWidth(last)+reserveLast>maxW){ last=last.slice(0,-1); clipped=true; }
+            lines[lines.length-1]= clipped ? last.replace(/\s+$/,'')+'…' : last;
+            return { lines, fs };
+          }
+          fs-=0.25;
+        }
+      };
+      /* short "Jul 28 - Aug 8" label for a task that spans more than one day */
+      const rangeLabel=(s,en)=>{ const a=parse(s), b=parse(en); if(!a||!b) return '';
+        const f=d=>`${MONTHS[d.getMonth()].slice(0,3)} ${d.getDate()}`; return `${f(a)} - ${f(b)}`; };
+
+      /* ---- data for the day ---- */
+      const all = entries.filter(inOutlet);
+      const dayTasks = onDay(all.filter(e=>e.source==='task'), dISO);
+      const dayFabs  = all.filter(e=>e.source==='fab' && e.expectedDate===dISO);
+      const supMap   = supplierMapOnDay(dISO);
+      const D=parse(dISO);
+      const ordDate  = `${ord(D.getDate())} ${MONTHS[D.getMonth()]}`;                 // "5th August"
+      const dateFull = `${DOW[mondayIndex(D)]}, ${ordDate} ${D.getFullYear()}`;         // "Wednesday, 5th August 2026"
+
+      const groups = {};
+      dayTasks.forEach(e => { (groups[e.outletRef]=groups[e.outletRef]||[]).push(e); });
+      const outletIds = Object.keys(groups);
+
+      /* ---- shared grey section bar ---- */
+      function drawBar(yTop, label){
+        fill(C.head); doc.roundedRect(M,yTop,RW,HBH,2.4,2.4,'F');
+        doc.setFont('helvetica','bold'); doc.setFontSize(9.5); txt(C.headTx);
+        doc.text(label, M+5, yTop+HBH/2, {align:'left', baseline:'middle'});
+        return yTop+HBH+4.5;
+      }
+      function startPage(first){
+        if(!first){ doc.addPage(); return M; }               // continuation pages carry no header bar
+        let yy;
+        doc.setFont('helvetica','bold'); doc.setFontSize(19); txt(C.title);
+        doc.text(dateFull, M, 21);
+        yy=27.5;
+        /* supplier double-booking warnings sit under the title (safety first) */
+        const clashes=Object.keys(supMap).filter(s=>supMap[s].size>1).sort();
+        clashes.forEach(s=>{
+          const names=[...supMap[s]].map(outletName).filter(Boolean); const last=names.pop();
+          const listStr=names.length?`${names.join(', ')} and ${last}`:(last||'');
+          const lines=doc.splitTextToSize(`${s} has jobs in ${listStr} on ${ordDate}`, RW-9);
+          const bh=lines.length*lineHFor(9)+4;
+          fill(C.clashBg); stroke(C.clashBd); doc.setLineWidth(0.35); doc.roundedRect(M,yy,RW,bh,2,2,'FD');
+          doc.setFont('helvetica','bold'); doc.setFontSize(9); txt(C.clashTx); doc.text(lines, M+4, yy+4.6);
+          yy+=bh+3;
+        });
+        if(clashes.length) yy+=1;
+        return drawBar(yy, `Tasks by outlets on ${ordDate}`);
+      }
+
+      /* colour pill, centred in the outlet cell and vertically centred over the block */
+      function drawPill(id, yTop, blockH){
+        const nm=(outletName(id)||'').toUpperCase();
+        const c=outletColor(id), bg=hslToRgb(c.bg), fg=hslToRgb(c.fg);
+        let fs=8.4; doc.setFont('helvetica','bold'); doc.setFontSize(fs);
+        while(doc.getTextWidth(nm)>OUTW-11 && fs>5.6){ fs-=0.3; doc.setFontSize(fs); }
+        const tw=doc.getTextWidth(nm), pillH=6.8, pillW=Math.min(Math.max(tw+7,16), OUTW-5);
+        const px=outletX+(OUTW-pillW)/2, py=yTop+blockH/2-pillH/2;
+        fill(bg); doc.roundedRect(px,py,pillW,pillH,pillH/2,pillH/2,'F');
+        txt(fg); doc.text(nm, outletX+OUTW/2, yTop+blockH/2, {align:'center', baseline:'middle'});
+      }
+
+      function drawBlock(id, rows, yTop, blockH){
+        stroke(C.border); doc.setLineWidth(0.4); doc.roundedRect(M,yTop,RW,blockH,2.6,2.6,'S');
+        stroke(C.vdiv);   doc.setLineWidth(0.3);
+        doc.line(taskX,yTop,taskX,yTop+blockH);
+        doc.line(respX,yTop,respX,yTop+blockH);
+        drawPill(id,yTop,blockH);
+        let ry=yTop;
+        rows.forEach((r,i)=>{
+          if(i>0){ stroke(C.rowsep); doc.setLineWidth(0.25); doc.line(taskX,ry,rightX,ry); }
+          /* task cell: 1–2 lines; the date-range pill and milestone flag flow
+             inline after the description so the row height never changes. */
+          if(r.name){
+            let pillBoxW=0, pillReserve=0;
+            if(r.range){ doc.setFont('helvetica','normal'); doc.setFontSize(6.6);
+              pillBoxW=doc.getTextWidth(r.range)+2*2.6; pillReserve=pillBoxW+4; }  // reserve the right-side zone
+            const flagAdvance=r.milestone?5:0;
+            const fit=fitReserve(r.name, TASKW-9-pillReserve, 2, flagAdvance);
+            const lh=lineHFor(fit.fs), top=ry+(ROW_H-fit.lines.length*lh)/2, firstBase=top+lh*0.76;
+            doc.setFont('helvetica','normal'); doc.setFontSize(fit.fs); txt(C.task);
+            doc.text(fit.lines, taskX+4.5, firstBase);            // left-indented description
+            const lastLine=fit.lines[fit.lines.length-1]||'';
+            const lastMid=firstBase+(fit.lines.length-1)*lh - lh*0.30;
+            if(r.milestone){
+              const fx=taskX+4.5+doc.getTextWidth(lastLine)+2.4, fy=lastMid-1.65;
+              stroke(C.mile); fill(C.mile); doc.setLineWidth(0.4);
+              doc.line(fx,fy,fx,fy+3.3);
+              doc.triangle(fx+0.25,fy+0.3, fx+2.7,fy+1.15, fx+0.25,fy+2.0, 'F');
+            }
+            if(r.range){                                          // pill pinned to the right, vertically centred
+              const cy=ry+ROW_H/2, px=respX-3.5-pillBoxW;
+              fill(C.rangeBg); doc.roundedRect(px, cy-PILL_H/2, pillBoxW, PILL_H, PILL_H/2, PILL_H/2, 'F');
+              doc.setFont('helvetica','normal'); doc.setFontSize(6.6); txt(C.rangeTx);
+              doc.text(r.range, px+2.6, cy, {baseline:'middle'});
+            }
+          }
+          /* responsible cell: 1–2 lines, left-indented, centred */
+          if(r.responsible){
+            const fit=fitReserve(r.responsible, RESPW-8, 2, 0);
+            const lh=lineHFor(fit.fs), top=ry+(ROW_H-fit.lines.length*lh)/2;
+            doc.setFont('helvetica','normal'); doc.setFontSize(fit.fs); txt(C.resp);
+            doc.text(fit.lines, respX+4.5, top+lh*0.76, {align:'left'});
+          }
+          ry+=ROW_H;
+        });
+      }
+
+      /* one outlet's rows (uniform ROW_H) — exactly the tasks it has, no padding */
+      function rowsFor(id){
+        return groups[id].map(e=>({
+          name: withStop(plain(e.name)),
+          responsible: (e.responsible||'').trim(),
+          milestone: !!e.milestone,
+          range: (e.start && e.end && e.start!==e.end) ? rangeLabel(e.start, e.end) : ''
+        }));
+      }
+
+      /* ---- render the outlet table ---- */
+      let y = startPage(true);
+
+      if(!outletIds.length){
+        stroke(C.border); doc.setLineWidth(0.4); doc.roundedRect(M,y,RW,16,2.6,2.6,'S');
+        doc.setFont('helvetica','normal'); doc.setFontSize(10.5); txt(C.muted);
+        doc.text('No tasks scheduled on this day.', PW/2, y+8, {align:'center', baseline:'middle'});
+        y+=16+BLOCK_GAP;
+      }
+
+      /* Pack outlet blocks to fill each page as fully as possible instead of a
+         fixed A–Z order: at each step place the largest remaining block that
+         still fits the space left on the page; when nothing fits, start a new
+         page. An outlet is never split across pages — the only exception is a
+         single outlet taller than a whole page, which has to break. */
+      const usableCont = pageBottom-M;                        // a fresh page's full capacity (no header bar)
+      let remaining = outletIds.map(id => { const rows=rowsFor(id); return { id, rows, h:rows.length*ROW_H }; })
+                               .filter(b => b.rows.length);
+      while(remaining.length){
+        const avail = pageBottom - y;
+        let best=-1, bestH=-1;
+        for(let k=0;k<remaining.length;k++){ if(remaining[k].h<=avail && remaining[k].h>bestH){ best=k; bestH=remaining[k].h; } }
+        if(best!==-1){
+          const b=remaining.splice(best,1)[0];
+          drawBlock(b.id, b.rows, y, b.h); y+=b.h+BLOCK_GAP;
+        } else if(avail>=usableCont-0.5){
+          /* fresh full-height page and still nothing fits → this outlet is taller
+             than a page and must be broken across pages (pill/pillar repeats) */
+          const b=remaining.shift(); let i=0;
+          while(i<b.rows.length){
+            const fit=Math.max(1, Math.floor((pageBottom-y)/ROW_H));
+            const seg=b.rows.slice(i, i+fit); i+=seg.length;
+            drawBlock(b.id, seg, y, seg.length*ROW_H); y+=seg.length*ROW_H+BLOCK_GAP;
+            if(i<b.rows.length) y=startPage(false);
+          }
+        } else {
+          y=startPage(false);
+        }
+      }
+
+      /* ---- suppliers (only when there are any) — same grey bar as the tasks header ---- */
+      const newPage = () => { doc.addPage(); return M; };
+      const ensure = h => { if(y+h>pageBottom){ y=newPage(); } };
+      /* keep a whole section (bar + its rows) together when it fits on a page */
+      const reserveSection = (rowsCount, rowH) => {
+        const needed = 1 + HBH + 4.5 + rowsCount*rowH + 2;
+        if(needed <= pageBottom-M && y+needed > pageBottom) y=newPage();
+      };
+      const supOrder=[]; dayTasks.forEach(e=>(e.suppliers||[]).forEach(s=>{ if(!supOrder.includes(s)) supOrder.push(s); }));
+      if(supOrder.length){
+        reserveSection(supOrder.length, 6.6); y+=1;
+        y=drawBar(y, `SUPPLIERS WORKING ON ${ordDate}`);
+        supOrder.forEach(s=>{
+          ensure(7); const clash=supMap[s]&&supMap[s].size>1;
+          doc.setFont('helvetica','bold'); doc.setFontSize(9.4); txt(clash?C.clashBd:C.task);
+          doc.text(s, M+3, y+3.4);
+          const outs=supMap[s]?[...supMap[s]].map(outletName).filter(Boolean).join(', '):'';
+          const meta=[supGroup(s), outs].filter(Boolean).join('   •   ');
+          if(meta){ doc.setFont('helvetica','normal'); doc.setFontSize(8.4); txt(C.muted);
+            doc.text(doc.splitTextToSize(meta, RW-60).slice(0,1), M+60, y+3.4); }
+          y+=6.6;
+        });
+        y+=2;
+      }
+
+      if(dayFabs.length){
+        reserveSection(dayFabs.length, 6.6); y+=1;
+        y=drawBar(y, `FABRICATION COMPLETIONS ON ${ordDate}`);
+        dayFabs.forEach(e=>{
+          ensure(7); txt(hslToRgb(outletColor(e.outletRef).fg));
+          doc.setFont('helvetica','bold'); doc.setFontSize(9);
+          doc.text(doc.splitTextToSize(outletName(e.outletRef)||'',26), M+3, y+3.4);
+          doc.setFont('helvetica','normal'); doc.setFontSize(9); txt(C.task);
+          doc.text(doc.splitTextToSize(`${e.category||'Fabrication'} should be completed on ${ordDate}`, RW-46), M+46, y+3.4);
+          y+=6.6;
+        });
+      }
+
+      /* ---- plain italic export stamp at the bottom of every page (no footer band) ---- */
+      const pages=doc.getNumberOfPages();
+      for(let p=1;p<=pages;p++){
+        doc.setPage(p);
+        doc.setFont('helvetica','italic'); doc.setFontSize(8); txt(C.muted);
+        doc.text(exportedStr(), M, stampY, {align:'left', baseline:'middle'});
+      }
+
+      const fileSafe = dateFull.replace(/[\\/:*?"<>|,]/g,'').replace(/\s+/g,' ').trim();
+      return { doc, filename:`Daily Task List - ${fileSafe}.pdf` };
+    }
+
+    /* Print and Save produce the IDENTICAL PDF — both build the same document;
+       Save downloads it, Print opens that very file and prints it. */
+    async function outputPopupPDF(dISO, mode){
+      if (!dISO) return;
+      let built; try { built = await buildPopupDoc(dISO); }
+      catch(e){ (window.uiAlert||alert)('Could not load the PDF library. Check your connection and try again.', {type:'danger',title:mode==='save'?'Save failed':'Print failed'}); return; }
+      if (!built) return;
+      const { doc, filename } = built;
+      if (mode==='save'){ doc.save(filename); return; }
+      try {
+        doc.autoPrint();
+        const url = doc.output('bloburl');
+        let ifr = document.getElementById('pdf-print-frame'); if (ifr) ifr.remove();
+        ifr = document.createElement('iframe'); ifr.id='pdf-print-frame';
+        ifr.style.cssText = 'position:fixed;right:0;bottom:0;width:0;height:0;border:0;';
+        ifr.src = url; document.body.appendChild(ifr);
+        ifr.onload = () => setTimeout(()=>{ try { ifr.contentWindow.focus(); ifr.contentWindow.print(); } catch(e){ window.open(url,'_blank'); } }, 250);
+      } catch(e){ console.error(e); window.open(doc.output('bloburl'),'_blank'); }
+    }
+
+    /* ---------- views ---------- */
+    function render(){
+      document.querySelectorAll('#cal-views button').forEach(b=>b.classList.toggle('active', b.dataset.view===view));
+      if (view==='week') renderWeek(); else renderMonth();
+    }
+
+    function dayCellInner(dISO){
+      const { items, hasConflict, hasMilestone } = dayItems(dISO);
+      const chips = items.slice(0,2).map(chipHtml).join('');
+      const more = items.length>2 ? `<div class="cal-more">+${items.length-2} more</div>` : '';
+      const conflict = cat==='supplier' && hasConflict;   // red highlight only in supplier view
+      return { chips, more, conflict, hasMilestone };
+    }
+
+    function renderMonth(){
+      $('cal-period').textContent = `${MONTHS[cursor.getMonth()]} ${cursor.getFullYear()}`;
+      const first = new Date(cursor.getFullYear(), cursor.getMonth(), 1);
+      const start = addDays(first, -mondayIndex(first));
+      let cells = '';
+      for (let i=0;i<42;i++){
+        const d=addDays(start,i), dISO=iso(d);
+        const out=d.getMonth()!==cursor.getMonth(), isToday=dISO===todayISO;
+        const ci=dayCellInner(dISO);
+        const flag = ci.hasMilestone ? `<span class="cal-cell__flag">${FLAG}</span>` : '';
+        cells+=`<div class="cal-cell${out?' cal-cell--out':''}${isToday?' cal-cell--today':''}${ci.conflict?' cal-cell--conflict':''}" data-iso="${dISO}">`+
+               `<div class="cal-cell__top"><div class="cal-daynum">${d.getDate()}</div>${flag}</div>${ci.chips}${ci.more}</div>`;
+      }
+      const dow = DOW.map((d,i)=>`<div class="${i>=5?'cal-dow--wknd':''}">${d}</div>`).join('');
+      $('cal-body').innerHTML = `<div class="cal-month"><div class="cal-dow">${dow}</div><div class="cal-grid">${cells}</div></div>`;
+      $('cal-body').querySelectorAll('.cal-cell').forEach(c=>c.onclick=()=>openPopup(c.dataset.iso));
+    }
+
+    function renderWeek(){
+      const start=addDays(cursor,-mondayIndex(cursor)), end=addDays(start,6);
+      $('cal-period').textContent = `${start.getDate()} ${MONTHS[start.getMonth()].slice(0,3)} – ${end.getDate()} ${MONTHS[end.getMonth()].slice(0,3)} ${end.getFullYear()}`;
+      let cols='';
+      for (let i=0;i<7;i++){
+        const d=addDays(start,i), dISO=iso(d), isToday=dISO===todayISO, wknd=i>=5;
+        const { items, hasConflict } = dayItems(dISO);
+        const conflict = cat==='supplier' && hasConflict;
+        const body = items.length
+          ? items.map(it=>{
+              const isTask = it.cat!=='fab' && it.cat!=='supplier';
+              if (isTask){
+                const o = it.outletRef ? outletMap[it.outletRef] : null;
+                const head = o ? `<div class="cal-wtask__outlet"><span class="cal-wtask__opill">${esc(o.name)}</span></div>` : '';
+                const flag = it.milestone ? `<span class="cal-wtask__flag">${FLAG}</span>` : '';
+                return `<div class="cal-wtask cat-${it.cat}${it.milestone?' cal-wtask--mile':''}">${flag}${head}<div class="cal-wtask__txt">${esc(it.label)}</div></div>`;
+              }
+              return `<div class="cal-wtask cat-${it.cat}${it.conflict?' cal-chip--conflict':''}">${esc(it.label)}</div>`;
+            }).join('')
+          : `<div class="cal-week-empty">—</div>`;
+        cols+=`<div class="cal-weekcol${isToday?' cal-weekcol--today':''}${wknd?' cal-weekcol--wknd':''}" data-iso="${dISO}">`+
+              `<div class="cal-weekcol__h"><div class="d">${d.getDate()}</div><div class="w">${DOW[i]}</div></div>`+
+              `<div class="cal-weekcol__body">${body}</div></div>`;
+      }
+      $('cal-body').innerHTML = `<div class="cal-week">${cols}</div>`;
+      $('cal-body').querySelectorAll('.cal-weekcol').forEach(c=>c.onclick=()=>openPopup(c.dataset.iso));
+    }
+
+    /* nav + controls */
+    $('cal-prev').onclick=()=>{ if(view==='month') cursor=new Date(cursor.getFullYear(),cursor.getMonth()-1,1); else cursor=addDays(cursor,-7); render(); };
+    $('cal-next').onclick=()=>{ if(view==='month') cursor=new Date(cursor.getFullYear(),cursor.getMonth()+1,1); else cursor=addDays(cursor,7); render(); };
+    $('cal-today').onclick=()=>{ cursor=new Date(today); render(); };
+    document.querySelectorAll('#cal-views button').forEach(b=>b.onclick=()=>{ view=b.dataset.view; render(); });
+
+    /* filters: Tasks / Milestones / Fabrications / Supplier Tasks — EXCLUSIVE (one active) */
+    function paintFilters(){
+      document.querySelectorAll('#cal-filters button[data-cat]').forEach(b=>b.classList.toggle('active', cat===b.dataset.cat));
+      paintFab();
+    }
+    /* the FAB belongs to the milestone view only, and steps out of the way
+       while the table window itself is open */
+    let mstOpen = false;
+    function paintFab(){ $('mst-fab').hidden = (cat !== 'milestone') || mstOpen; }
+    window.addEventListener('milestone-table-toggle', e => { mstOpen = !!(e.detail && e.detail.open); paintFab(); });
+    $('mst-fab').onclick = () => window.openMilestoneTable({ outlets, tasks: rawTasks });
+    document.querySelectorAll('#cal-filters button[data-cat]').forEach(b=>b.onclick=()=>{
+      cat = b.dataset.cat;            // selecting one filter shows ONLY that category
+      paintFilters(); render();
+    });
+
+    function buildOutletPicker(){
+      const wrap=$('cal-outlet-wrap'); wrap.innerHTML='';
+      const sorted=[...outlets].sort((a,b)=>(a.name||'').localeCompare(b.name||'', undefined, {sensitivity:'base'}));
+      const opts=[{value:'',label:'All outlets'}, ...sorted.map(o=>({value:o.id,label:o.name}))];
+      const sel = customSelect({ sm:true, pill:true, options:opts, value:selOutlet, placeholder:'All outlets',
+        onChange:v=>{ selOutlet=v||''; applyOutletAccent(sel); render(); } });
+      wrap.appendChild(sel);
+      applyOutletAccent(sel);
+    }
+    function applyOutletAccent(sel){
+      const trig = sel.querySelector('.cselect__trigger');
+      if (selOutlet){ const c=outletColor(selOutlet); trig.style.background=c.bg; trig.style.color=c.fg; trig.style.borderColor='transparent'; trig.style.fontWeight='700'; }
+      else { trig.style.background=''; trig.style.color=''; trig.style.borderColor=''; trig.style.fontWeight=''; }
+    }
+
+    /* data */
+    window.showBusy && window.showBusy('Loading calendar…');
+    let first=true; const done=()=>{ if(first){ first=false; window.hideBusy && window.hideBusy(); } };
+    onCatalog(()=>{ rebuildSupGroups(); render(); });
+    listenOutlets(list=>{ outlets=list; outletMap={}; list.forEach(o=>outletMap[o.id]=o); buildEntries(); buildOutletPicker(); render(); done();
+      window.refreshMilestoneTable && window.refreshMilestoneTable({ outlets, tasks: rawTasks }); });
+    listenAllTasks(all=>{ rawTasks=all; buildEntries(); render(); done();
+      window.refreshMilestoneTable && window.refreshMilestoneTable({ outlets, tasks: rawTasks }); });
+    paintFilters(); render();
+  </script>
+</body>
+</html>

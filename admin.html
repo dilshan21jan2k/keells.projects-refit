@@ -1,0 +1,697 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Admin Dashboard &middot; Re-Fit</title>
+  <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+  <style>
+    :root{
+      --bg0:#0a0e18; --bg1:#0f1422; --rail:#0c111d; --surface:#151b2b; --surface2:#1b2233;
+      --line:rgba(255,255,255,.08); --line2:rgba(255,255,255,.14);
+      --ink:#eef1f8; --muted:#9aa6c0; --faint:#6b7691;
+      --accent:#6d6cf0; --accent2:#8b5cf6; --amber:#f6b73c; --sky:#56b3f0;
+      --danger:#ff5d73; --danger-bg:rgba(255,93,115,.12);
+    }
+    *{ box-sizing:border-box; } html,body{ height:100%; margin:0; }
+    body{ font-family:'Plus Jakarta Sans',system-ui,sans-serif; color:var(--ink); overflow:hidden;
+      background:radial-gradient(900px 600px at 100% -10%, rgba(109,108,240,.16), transparent 60%),
+                 radial-gradient(800px 600px at -5% 110%, rgba(139,92,246,.14), transparent 60%),
+                 linear-gradient(160deg, var(--bg0), var(--bg1)); }
+    button{ font:inherit; cursor:pointer; }
+    .shell{ display:flex; height:100vh; }
+
+    /* ---- rail ---- */
+    .rail{ width:248px; flex-shrink:0; background:linear-gradient(180deg, rgba(12,17,29,.9), rgba(10,14,24,.96));
+      border-right:1px solid var(--line); display:flex; flex-direction:column; padding:22px 16px; }
+    .rail__brand{ display:flex; align-items:center; gap:11px; padding:4px 8px 20px; }
+    .rail__brand img{ height:24px; }
+    .rail__badge{ font-size:9.5px; font-weight:800; letter-spacing:.18em; color:var(--accent);
+      border:1px solid rgba(109,108,240,.4); padding:3px 7px; border-radius:6px; }
+    .rail__nav{ display:flex; flex-direction:column; gap:4px; margin-top:6px; }
+    .navitem{ display:flex; align-items:center; gap:12px; padding:11px 13px; border-radius:11px; border:none;
+      background:none; color:var(--muted); font-size:13.5px; font-weight:600; text-align:left; transition:all .15s; }
+    .navitem svg{ width:18px; height:18px; }
+    .navitem:hover{ background:rgba(255,255,255,.05); color:var(--ink); }
+    .navitem.active{ background:linear-gradient(120deg, rgba(109,108,240,.22), rgba(139,92,246,.16));
+      color:#fff; box-shadow:inset 0 0 0 1px rgba(109,108,240,.35); }
+    .rail__spacer{ flex:1; }
+    .rail__out{ display:flex; align-items:center; gap:11px; padding:11px 13px; border-radius:11px;
+      border:1px solid var(--line); background:none; color:var(--muted); font-size:13px; font-weight:700; transition:all .15s; }
+    .rail__out:hover{ color:#fff; border-color:var(--line2); background:rgba(255,255,255,.04); }
+
+    /* ---- main ---- */
+    .main{ flex:1; overflow:auto; padding:30px 36px 48px; }
+    .head{ display:flex; align-items:flex-end; justify-content:space-between; margin-bottom:26px; flex-wrap:wrap; gap:14px; }
+    .head h1{ margin:0; font-size:25px; font-weight:800; letter-spacing:-.01em; }
+    .head p{ margin:5px 0 0; font-size:13px; color:var(--muted); }
+
+    .view{ display:none; animation:fade .3s ease both; } .view.show{ display:block; }
+    @keyframes fade{ from{opacity:0; transform:translateY(8px);} to{opacity:1; transform:none;} }
+
+    /* ---- stat cards ---- */
+    .stats{ display:grid; grid-template-columns:repeat(3,1fr); gap:18px; margin-bottom:24px; }
+    .stat{ position:relative; background:linear-gradient(160deg, var(--surface), var(--surface2));
+      border:1px solid var(--line); border-radius:18px; padding:20px 22px; overflow:hidden; }
+    .stat::after{ content:''; position:absolute; right:-30px; top:-30px; width:120px; height:120px; border-radius:50%;
+      background:radial-gradient(circle, rgba(109,108,240,.22), transparent 70%); }
+    .stat .ic{ width:42px; height:42px; border-radius:12px; display:flex; align-items:center; justify-content:center; margin-bottom:14px; }
+    .stat .ic svg{ width:21px; height:21px; }
+    .stat.s-users .ic{ background:rgba(109,108,240,.16); color:#a9a8ff; }
+    .stat.s-active .ic{ background:rgba(86,179,240,.16); color:var(--sky); }
+    .stat.s-proj .ic{ background:rgba(246,183,60,.16); color:var(--amber); }
+    .stat .num{ font-size:34px; font-weight:800; line-height:1; }
+    .stat .lbl{ font-size:12.5px; color:var(--muted); margin-top:7px; font-weight:600; }
+
+    .grid2{ display:grid; grid-template-columns:1.3fr 1fr; gap:18px; }
+    @media(max-width:1080px){ .grid2{ grid-template-columns:1fr; } .stats{ grid-template-columns:1fr; } }
+    .panel{ background:var(--surface); border:1px solid var(--line); border-radius:18px; padding:22px; }
+    .panel h2{ margin:0 0 4px; font-size:15px; font-weight:800; }
+    .panel .psub{ margin:0 0 16px; font-size:12px; color:var(--muted); }
+
+    /* recent logins */
+    .login-row{ display:flex; align-items:center; gap:12px; padding:10px 0; border-bottom:1px solid var(--line); }
+    .login-row:last-child{ border-bottom:none; }
+    .login-row .av{ width:38px; height:38px; border-radius:50%; overflow:hidden; flex-shrink:0; }
+    .login-row .nm{ font-size:13.5px; font-weight:700; }
+    .login-row .rl{ font-size:11.5px; color:var(--muted); }
+    .login-row .tm{ margin-left:auto; font-size:11.5px; color:var(--ink); font-weight:600; white-space:nowrap; }
+    .empty{ color:var(--faint); font-size:13px; padding:14px 0; }
+
+    /* ---- Firestore Check tab ---- */
+    /* the results list scrolls; the heading + Run button stay put */
+    #v-fscheck.show{ display:flex; flex-direction:column; flex:1; min-height:0; }
+    #v-fscheck #fc-body{ flex:1 1 auto; min-height:0; overflow-y:auto; padding-right:6px; }
+    #v-fscheck #fc-body::-webkit-scrollbar{ width:8px; }
+    #v-fscheck #fc-body::-webkit-scrollbar-thumb{ background:rgba(255,255,255,.14); border-radius:99px; }
+    #v-fscheck #fc-body::-webkit-scrollbar-track{ background:transparent; }
+    .fc-head{ display:flex; align-items:flex-start; justify-content:space-between; gap:16px; margin-bottom:18px; flex:0 0 auto; }
+    .fc-head h2{ margin:0; font-size:19px; font-weight:700; }
+    .fc-loading{ padding:40px; text-align:center; color:var(--muted); font-size:13px; }
+    .fc-banner{ border-radius:12px; padding:13px 15px; font-size:12.5px; line-height:1.6; margin-bottom:14px; }
+    .fc-banner code{ background:rgba(255,255,255,.10); padding:2px 6px; border-radius:5px; font-size:11.5px; }
+    .fc-banner--ok{ background:rgba(74,222,128,.12); color:#7fe0a4; border:1px solid rgba(74,222,128,.25); }
+    .fc-banner--bad{ background:var(--danger-bg); color:#ff8ea0; border:1px solid rgba(255,93,115,.30); }
+    .fc-banner--warn{ background:rgba(246,183,60,.12); color:#f3c46a; border:1px solid rgba(246,183,60,.28); }
+    .fc-sec{ font-size:10.5px; font-weight:700; letter-spacing:.8px; text-transform:uppercase;
+      color:var(--faint); margin:18px 0 9px; }
+    .fc-row{ display:flex; align-items:center; gap:12px; padding:10px 13px; margin-bottom:7px;
+      background:var(--surface); border:1px solid var(--line); border-radius:11px; }
+    .fc-ic{ width:22px; height:22px; flex-shrink:0; border-radius:999px; display:flex; align-items:center; justify-content:center; }
+    .fc-row--ok     .fc-ic{ background:rgba(74,222,128,.14); color:#7fe0a4; }
+    .fc-row--denied .fc-ic{ background:var(--danger-bg); color:#ff8ea0; }
+    .fc-row--fail   .fc-ic{ background:rgba(246,183,60,.14); color:#f3c46a; }
+    .fc-row--denied{ border-color:rgba(255,93,115,.30); }
+    .fc-lbl{ flex:1; min-width:0; font-size:13px; font-weight:600; color:var(--ink); }
+    .fc-lbl small{ display:block; font-size:10.5px; font-weight:500; color:var(--faint); margin-top:2px; }
+    .fc-note{ font-size:11.5px; color:var(--muted); text-align:right; max-width:44%; }
+    .fc-row--denied .fc-note{ color:#ff8ea0; font-weight:600; }
+    .empty.err{ color:#b8442f; background:#fae9e6; border:1px solid #f0c8c0; border-radius:10px;
+                padding:12px 14px; line-height:1.5; font-weight:600; }
+
+    /* quick actions */
+    .qa{ display:flex; flex-direction:column; gap:12px; }
+    .qa-btn{ display:flex; align-items:center; gap:14px; padding:16px 18px; border-radius:14px; border:1px solid var(--line);
+      background:linear-gradient(120deg, rgba(255,255,255,.03), transparent); color:var(--ink); text-align:left; transition:all .16s; }
+    .qa-btn:hover{ border-color:var(--accent); background:linear-gradient(120deg, rgba(109,108,240,.14), transparent); transform:translateX(3px); }
+    .qa-btn .ic{ width:40px; height:40px; border-radius:11px; background:rgba(109,108,240,.16); color:#a9a8ff;
+      display:flex; align-items:center; justify-content:center; flex-shrink:0; }
+    .qa-btn .ic svg{ width:20px; height:20px; }
+    .qa-btn .t{ font-size:14px; font-weight:800; } .qa-btn .d{ font-size:11.5px; color:var(--muted); margin-top:2px; }
+    .qa-btn .arr{ margin-left:auto; color:var(--faint); }
+
+    /* ---- users ---- */
+    .ucard{ display:flex; align-items:center; gap:14px; padding:14px 22px; border:1px solid var(--line);
+      background:var(--surface); border-radius:999px; margin-bottom:11px; transition:border .15s; }
+    .ucard:hover{ border-color:var(--line2); }
+    .ucard .av{ width:46px; height:46px; border-radius:50%; overflow:hidden; flex-shrink:0; }
+    .ucard .nm{ font-size:14.5px; font-weight:700; display:flex; align-items:center; gap:9px; }
+    .ucard .rl{ font-size:12px; color:var(--muted); margin-top:2px; }
+    .ucard .sp{ flex:1; }
+    .badge{ font-size:10px; font-weight:800; letter-spacing:.05em; text-transform:uppercase; padding:3px 9px; border-radius:999px; }
+    .badge.ok{ background:rgba(70,196,106,.18); color:#54cf7a; }
+    .badge.bl{ background:var(--danger-bg); color:var(--danger); }
+    .uact{ display:flex; gap:9px; }
+    .ubtn{ height:36px; padding:0 15px; border-radius:999px; border:1px solid var(--line2); background:rgba(255,255,255,.04);
+      color:var(--ink); font-size:12.5px; font-weight:700; display:inline-flex; align-items:center; gap:7px; transition:all .15s; }
+    .ubtn svg{ width:15px; height:15px; }
+    .ubtn:hover{ background:rgba(255,255,255,.09); }
+    .ubtn.warn:hover{ border-color:var(--amber); color:var(--amber); }
+    .ubtn.danger:hover{ border-color:var(--danger); color:var(--danger); background:var(--danger-bg); }
+
+    /* ---- projects ---- */
+    .prow{ display:flex; align-items:center; gap:14px; padding:13px 20px; border:1px solid var(--line);
+      background:var(--surface); border-radius:999px; margin-bottom:11px; }
+    .prow input[type=text]{ background:var(--bg1); border:1px solid var(--line2); color:var(--ink); height:40px;
+      border-radius:999px; padding:0 16px; font:inherit; font-size:13.5px; outline:none; }
+    .prow input[type=text]:focus{ border-color:var(--accent); }
+    .prow .nmi{ flex:1.2; min-width:140px; } .prow .hri{ flex:1; min-width:120px; }
+    .prow .drag{ color:var(--faint); cursor:grab; }
+    .iconbtn{ width:38px; height:38px; border-radius:11px; border:1px solid var(--line2); background:rgba(255,255,255,.04);
+      color:var(--muted); display:inline-flex; align-items:center; justify-content:center; transition:all .15s; }
+    .iconbtn:hover{ color:var(--danger); border-color:var(--danger); }
+    .iconbtn svg{ width:16px; height:16px; }
+    /* toggle */
+    .sw{ position:relative; width:46px; height:26px; border-radius:999px; background:rgba(255,255,255,.12);
+      border:none; transition:background .18s; flex-shrink:0; }
+    .sw::after{ content:''; position:absolute; top:3px; left:3px; width:20px; height:20px; border-radius:50%;
+      background:#fff; transition:transform .18s; }
+    .sw.on{ background:var(--accent); } .sw.on::after{ transform:translateX(20px); }
+    .barbtns{ display:flex; gap:12px; margin-top:8px; }
+
+    /* ---- security ---- */
+    .form-card{ max-width:520px; }
+    .fld{ margin-bottom:15px; }
+    .fld label{ display:block; font-size:11.5px; font-weight:700; color:var(--muted); margin-bottom:6px; letter-spacing:.02em; }
+    .fld input{ width:100%; height:44px; border-radius:999px; border:1px solid var(--line2); background:var(--bg1);
+      color:var(--ink); padding:0 18px; font:inherit; font-size:14px; outline:none; transition:border .15s; }
+    .fld input:focus{ border-color:var(--accent); }
+
+    .btn{ height:44px; padding:0 24px; border-radius:999px; border:1px solid var(--line2); background:rgba(255,255,255,.05);
+      color:var(--ink); font-size:13.5px; font-weight:700; transition:all .15s; }
+    .btn:hover{ background:rgba(255,255,255,.1); }
+    .btn--primary{ background:linear-gradient(120deg, var(--accent), var(--accent2)); border:none; color:#fff; }
+    .btn--primary:hover{ filter:brightness(1.08); } .btn--primary:disabled{ opacity:.6; }
+
+    .msg{ font-size:12.5px; border-radius:11px; padding:0; max-height:0; overflow:hidden; transition:all .2s; }
+    .msg.show{ max-height:60px; padding:11px 15px; margin-bottom:14px; }
+    .msg.okay{ background:rgba(86,179,240,.12); color:#bfe2fb; border:1px solid rgba(86,179,240,.3); }
+    .msg.err{ background:var(--danger-bg); color:#ffc2cc; border:1px solid rgba(255,93,115,.3); }
+
+    .spin{ width:14px; height:14px; border-radius:50%; border:2px solid rgba(255,255,255,.4); border-top-color:#fff;
+      display:inline-block; vertical-align:-2px; margin-right:8px; animation:sp .7s linear infinite; }
+    @keyframes sp{ to{ transform:rotate(360deg); } }
+
+    /* confirm modal */
+    .cov{ position:fixed; inset:0; background:rgba(4,7,14,.66); backdrop-filter:blur(3px); z-index:200;
+      display:flex; align-items:center; justify-content:center; opacity:0; pointer-events:none; transition:opacity .18s; }
+    .cov.open{ opacity:1; pointer-events:auto; }
+    .cmodal{ width:min(420px,92vw); background:var(--surface); border:1px solid var(--line2); border-radius:18px;
+      padding:24px 26px; transform:translateY(12px) scale(.98); transition:transform .18s; }
+    .cov.open .cmodal{ transform:none; }
+    .cmodal h3{ margin:0 0 6px; font-size:17px; } .cmodal p{ margin:0 0 20px; font-size:13px; color:var(--muted); line-height:1.5; }
+    .cmodal .row{ display:flex; justify-content:flex-end; gap:10px; }
+
+    @media(max-width:760px){ .rail{ display:none; } .main{ padding:22px 18px; } .stats{ grid-template-columns:1fr; } }
+
+    /* ============================================================
+       ADMIN THEME OVERRIDE — black + neon-grey (no navy/indigo)
+       ============================================================ */
+    :root{
+      --bg0:#08090c; --bg1:#0d0e12; --rail:#0a0b0e; --surface:#131419; --surface2:#1b1d23;
+      --line:rgba(255,255,255,.07); --line2:rgba(255,255,255,.13);
+      --ink:#eef0f4; --muted:#9aa0ab; --faint:#6a6f7a;
+      --accent:#d4d9e2; --accent2:#9aa0ac; --amber:#c5cad3; --sky:#b6bcc6;
+      --danger:#ff5d73; --danger-bg:rgba(255,93,115,.12);
+      --neon:#cfd6e0;
+    }
+    body{
+      background:radial-gradient(900px 600px at 100% -10%, rgba(207,214,224,.06), transparent 60%),
+                 radial-gradient(800px 600px at -5% 110%, rgba(207,214,224,.045), transparent 60%),
+                 linear-gradient(160deg, var(--bg0), var(--bg1)); }
+    .rail{ background:linear-gradient(180deg, rgba(10,11,14,.92), rgba(8,9,12,.97)); }
+    .rail__badge{ border-color:rgba(207,214,224,.35); color:var(--neon); }
+    /* nav + action buttons -> pill shaped */
+    .navitem, .rail__out, .qa-btn{ border-radius:999px; }
+    .iconbtn{ border-radius:50%; }
+    .navitem.active{
+      background:linear-gradient(120deg, rgba(207,214,224,.16), rgba(154,160,172,.10));
+      color:#fff; box-shadow:0 0 0 1px rgba(207,214,224,.22), 0 0 18px rgba(207,214,224,.08); }
+    .stat::after{ background:radial-gradient(circle, rgba(207,214,224,.16), transparent 70%); }
+    .stat.s-users .ic, .qa-btn .ic{ background:rgba(207,214,224,.12); color:var(--neon); }
+    .stat.s-active .ic{ background:rgba(182,188,198,.12); color:var(--sky); }
+    .stat.s-proj .ic{ background:rgba(197,202,211,.12); color:var(--amber); }
+    .badge.ok{ background:rgba(70,196,106,.16); color:#5fd07f; }
+    .qa-btn:hover{ border-color:rgba(207,214,224,.5);
+      background:linear-gradient(120deg, rgba(207,214,224,.12), transparent); }
+    .btn--primary{ background:linear-gradient(120deg, #e6eaf1, #b9bfca); color:#0c0d10;
+      box-shadow:0 0 16px rgba(207,214,224,.18); }
+    .btn--primary:hover{ filter:brightness(1.05); }
+    .sw.on{ background:var(--neon); }
+
+    /* ===== reference-image palette: charcoal panels on brushed metallic grey ===== */
+    :root{
+      --bg0:#3c3c3f; --bg1:#4c4c50; --rail:#343437; --surface:#3d3d41; --surface2:#48484d;
+      --line:rgba(255,255,255,.09); --line2:rgba(255,255,255,.16);
+      --ink:#eef0f2; --muted:#b7b9be; --faint:#8a8d93;
+      --accent:#dfe2e7; --accent2:#bcbfc5; --amber:#d0d2d7; --sky:#c6c8cd;
+      --danger:#ff6b7e; --danger-bg:rgba(255,107,126,.14); --neon:#e6e8ec;
+    }
+    body{ background:
+      radial-gradient(720px 380px at 50% 120%, rgba(150,150,153,.5), transparent 60%),
+      radial-gradient(1000px 520px at 50% -12%, rgba(0,0,0,.28), transparent 62%),
+      linear-gradient(160deg, #3a3a3d 0%, #4b4b4f 58%, #434346 100%); }
+    .rail{ background:linear-gradient(180deg, rgba(52,52,55,.96), rgba(44,44,47,.985)); }
+    .stat, .panel{ background:linear-gradient(160deg, var(--surface), var(--surface2)); }
+
+    /* ===== keep everything within the screen — page never scrolls, cards do ===== */
+    .main{ overflow:hidden; display:flex; flex-direction:column; }
+    .head{ flex:0 0 auto; }
+    .view.show{ display:flex; flex-direction:column; flex:1; min-height:0; }
+    #v-overview .stats{ flex:0 0 auto; }
+    #v-overview .grid2{ flex:1; min-height:0; }
+    #v-overview .panel{ overflow:hidden; display:flex; flex-direction:column; }
+    #v-overview .panel h2, #v-overview .panel .psub{ flex:0 0 auto; }
+    #logins{ overflow-y:auto; flex:1; min-height:0; padding-right:4px; }
+    .qa{ overflow-y:auto; min-height:0; }
+    #users-list{ overflow-y:auto; flex:1; min-height:0; padding-right:4px; }
+    #v-projects .msg{ flex:0 0 auto; }
+    #proj-list{ overflow-y:auto; flex:1; min-height:0; padding-right:4px; }
+    #v-projects .barbtns{ flex:0 0 auto; }
+    #v-security{ overflow-y:auto; }
+    .prow.dragging{ opacity:.45; }
+    .prow.drop-above{ box-shadow:inset 0 3px 0 var(--neon); }
+    .prow.drop-below{ box-shadow:inset 0 -3px 0 var(--neon); }
+
+    /* ============================================================
+       FINAL REDESIGN — flat lighter bg, floating rounded rail,
+       solid separated cards, evenly-split quick actions
+       ============================================================ */
+    /* flatter, lighter page background (no radial gradients) */
+    body{ background:#5b5d63; }
+
+    /* floating rounded-rectangle rail (moonshot-style island) */
+    .shell{ padding:14px; gap:14px; }
+    .rail{ width:244px; border-radius:26px; padding:28px 16px 18px;
+      border:1px solid rgba(255,255,255,.08); box-shadow:0 14px 40px rgba(0,0,0,.30);
+      background:linear-gradient(180deg, #343437, #2c2c2f); }
+    .rail__brand{ flex-direction:column; align-items:center; gap:14px; padding:4px 6px 0; }
+    .rail__brand img{ height:auto; width:152px; }
+    .rail__title{ font-size:24px; font-weight:800; letter-spacing:.30em; color:#fff;
+      text-align:center; line-height:1; }
+    .rail__nav{ margin-top:36px; }
+
+    /* solid cards, clearly separated from the background */
+    .stat, .panel{ background:#3e3f44; border:1px solid rgba(255,255,255,.10);
+      box-shadow:0 8px 24px rgba(0,0,0,.24); }
+    .stat::after{ display:none; }
+
+    /* recent-logins panel header + expand button */
+    .panel-head{ display:flex; align-items:flex-start; justify-content:space-between; gap:12px; flex:0 0 auto; }
+    .panel-head h2, .panel-head .psub{ margin:0; }
+    .panel-head .psub{ margin-top:4px; }
+    .expand-btn{ width:36px; height:36px; flex-shrink:0; border-radius:50%;
+      border:1px solid var(--line2); background:rgba(255,255,255,.05); color:var(--muted);
+      display:inline-flex; align-items:center; justify-content:center; transition:all .15s; }
+    .expand-btn svg{ width:17px; height:17px; }
+    .expand-btn:hover{ color:#fff; border-color:rgba(255,255,255,.3); background:rgba(255,255,255,.1); }
+
+    /* recent logins: no scroll, just the latest five */
+    #logins{ overflow:visible; flex:0 0 auto; min-height:0; }
+
+    /* quick actions: three buttons evenly filling the card height, no slide */
+    #v-overview .grid2 > .panel:last-child{ display:flex; flex-direction:column; }
+    .qa{ flex:1; min-height:0; overflow:visible; display:flex; flex-direction:column; gap:12px; }
+    .qa-btn{ flex:1; }
+    .qa-btn:hover{ transform:none; }
+
+    /* toggle turns green when a project is active */
+    .sw.on{ background:#46c46a; }
+    .sw.on::after{ background:#fff; }
+
+    /* full login-history view fills + scrolls; show absolute time too */
+    #v-history.show{ display:flex; flex-direction:column; flex:1; min-height:0; }
+    #history-wrap{ position:relative; flex:1; min-height:0; display:flex; }
+    #history-list{ overflow-y:auto; flex:1; min-height:0; padding-right:14px;
+      scrollbar-width:none; -ms-overflow-style:none; }
+    #history-list::-webkit-scrollbar{ display:none; width:0; height:0; }
+    .hbar{ position:absolute; top:4px; right:2px; bottom:4px; width:5px; border-radius:999px;
+      background:rgba(255,255,255,.06); opacity:0; transition:opacity .2s; pointer-events:none; }
+    .hbar.show{ opacity:1; }
+    .hthumb{ position:absolute; left:0; right:0; border-radius:999px; background:rgba(255,255,255,.28); min-height:26px; }
+    .login-row .tm{ text-align:right; line-height:1.35; }
+    .login-row .tm-abs{ font-size:10.5px; color:var(--muted); }
+
+    /* security: plain fields on the page, no card window */
+    .seform{ max-width:520px; }
+    #v-security{ overflow-y:auto; }
+  </style>
+</head>
+<body>
+  <div class="shell">
+    <aside class="rail">
+      <div class="rail__brand">
+        <img src="assets/logo-full-white.png" alt="Keells">
+        <div class="rail__title">ADMIN</div>
+      </div>
+      <nav class="rail__nav" id="nav">
+        <button class="navitem active" data-view="overview"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect width="7" height="9" x="3" y="3" rx="1"/><rect width="7" height="5" x="14" y="3" rx="1"/><rect width="7" height="9" x="14" y="12" rx="1"/><rect width="7" height="5" x="3" y="16" rx="1"/></svg> Overview</button>
+        <button class="navitem" data-view="users"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M22 21v-2a4 4 0 0 0-3-3.87"/><path d="M16 3.13a4 4 0 0 1 0 7.75"/></svg> Manage Users</button>
+        <button class="navitem" data-view="projects"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 7V5a2 2 0 0 1 2-2h2"/><path d="M17 3h2a2 2 0 0 1 2 2v2"/><path d="M21 17v2a2 2 0 0 1-2 2h-2"/><path d="M7 21H5a2 2 0 0 1-2-2v-2"/><rect width="7" height="5" x="7" y="7" rx="1"/><rect width="7" height="5" x="10" y="12" rx="1"/></svg> Project List</button>
+        <button class="navitem" data-view="history"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 3v5h5"/><path d="M3.05 13A9 9 0 1 0 6 5.3L3 8"/><path d="M12 7v5l4 2"/></svg> Login History</button>
+        <button class="navitem" data-view="security"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10"/></svg> Security</button>
+        <button class="navitem" data-view="fscheck"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><ellipse cx="12" cy="5" rx="9" ry="3"/><path d="M3 5v14c0 1.66 4.03 3 9 3s9-1.34 9-3V5"/><path d="M3 12c0 1.66 4.03 3 9 3s9-1.34 9-3"/></svg> Firestore Check</button>
+      </nav>
+      <div class="rail__spacer"></div>
+      <button class="rail__out" id="admin-out"><svg viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4"/><polyline points="16 17 21 12 16 7"/><line x1="21" y1="12" x2="9" y2="12"/></svg> Sign Out</button>
+    </aside>
+
+    <main class="main">
+      <div class="head">
+        <div><h1 id="head-title">Overview</h1><p id="head-sub">Snapshot of Re-Fit accounts and access.</p></div>
+      </div>
+
+      <!-- OVERVIEW -->
+      <section class="view show" id="v-overview">
+        <div class="stats">
+          <div class="stat s-users"><div class="ic"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M22 21v-2a4 4 0 0 0-3-3.87"/><path d="M16 3.13a4 4 0 0 1 0 7.75"/></svg></div><div class="num" id="st-total">0</div><div class="lbl">Registered users</div></div>
+          <div class="stat s-active"><div class="ic"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><polyline points="12 6 12 12 16 14"/></svg></div><div class="num" id="st-active">0</div><div class="lbl">Active in last 24 hours</div></div>
+          <div class="stat s-proj"><div class="ic"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m12 2 7 4v6c0 5-3.5 8-7 10-3.5-2-7-5-7-10V6z"/><path d="m9 12 2 2 4-4"/></svg></div><div class="num" id="st-live">0</div><div class="lbl">Live projects</div></div>
+        </div>
+        <div class="grid2">
+          <div class="panel">
+            <div class="panel-head">
+              <div><h2>Recent logins</h2><p class="psub">The five most recent sign-ins.</p></div>
+              <button class="expand-btn" id="logins-expand" title="View full login history" aria-label="View full login history"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M15 3h6v6"/><path d="M9 21H3v-6"/><path d="M21 3l-7 7"/><path d="M3 21l7-7"/></svg></button>
+            </div>
+            <div id="logins"><div class="empty">No sign-ins recorded yet.</div></div>
+          </div>
+          <div class="panel">
+            <h2>Quick actions</h2><p class="psub">Jump straight to management.</p>
+            <div class="qa">
+              <button class="qa-btn" data-jump="users"><span class="ic"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/></svg></span><span class="t">Manage Users</span><span class="arr"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m9 18 6-6-6-6"/></svg></span></button>
+              <button class="qa-btn" data-jump="projects"><span class="ic"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect width="7" height="5" x="7" y="7" rx="1"/><rect width="7" height="5" x="10" y="12" rx="1"/></svg></span><span class="t">Manage Project List</span><span class="arr"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m9 18 6-6-6-6"/></svg></span></button>
+              <button class="qa-btn" data-jump="security"><span class="ic"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10"/></svg></span><span class="t">Security</span><span class="arr"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m9 18 6-6-6-6"/></svg></span></button>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- USERS -->
+      <section class="view" id="v-users">
+        <div id="users-list"><div class="empty">Loading users…</div></div>
+      </section>
+
+      <!-- PROJECTS -->
+      <section class="view" id="v-projects">
+        <div class="msg" id="pj-msg"></div>
+        <div id="proj-list"></div>
+        <div class="barbtns">
+          <button class="btn" id="pj-add">+ Add project</button>
+          <button class="btn btn--primary" id="pj-save">Save project list</button>
+        </div>
+      </section>
+
+      <!-- LOGIN HISTORY -->
+      <section class="view" id="v-history">
+        <div id="history-wrap">
+          <div id="history-list"><div class="empty">Loading login history…</div></div>
+          <div class="hbar" id="history-bar"><div class="hthumb" id="history-thumb"></div></div>
+        </div>
+      </section>
+
+      <!-- SECURITY -->
+      <section class="view" id="v-security">
+        <div class="seform">
+          <h2>Administrator account</h2><p class="psub">This dashboard signs in with a real Firebase Auth account, so it can read the user directory and login history under your security rules.</p>
+          <div class="msg" id="se-msg"></div>
+          <div class="fld"><label>Signed in as</label><input id="se-user" type="text" readonly autocomplete="off"></div>
+          <div class="fld"><label>Current password</label><input id="se-cur" type="password" placeholder="Your current password" autocomplete="current-password"></div>
+          <div class="fld"><label>New password</label><input id="se-pass" type="password" placeholder="At least 6 characters" autocomplete="new-password"></div>
+          <div class="fld"><label>Confirm new password</label><input id="se-pass2" type="password" placeholder="Re-enter new password" autocomplete="new-password"></div>
+          <button class="btn btn--primary" id="se-save">Update password</button>
+        </div>
+      </section>
+
+      <section class="view" id="v-fscheck"></section>
+    </main>
+  </div>
+
+  <!-- confirm modal -->
+  <div class="cov" id="cov"><div class="cmodal"><h3 id="c-title">Are you sure?</h3><p id="c-body"></p>
+    <div class="row"><button class="btn" id="c-no">Cancel</button><button class="btn btn--primary" id="c-yes">Confirm</button></div></div></div>
+
+  <script src="js/avatars.js"></script>
+  <script type="module">
+    import { listenUsers, setUserFlag, removeUserDoc, listenRecentLogins, purgeOldLogins,
+             getProjects, saveProjects, isAdminUid, changeAdminPassword } from './js/db.js';
+    import { auth, onAuthStateChanged, signOut } from './js/firebase.js';
+    import { mountFirestoreCheck } from './js/firestore-check.js';
+
+    const $ = id => document.getElementById(id);
+    const esc = s => String(s??'').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+    const av = id => (window.rfAvatar ? window.rfAvatar(id) : '');
+    const fullName = o => (((o.firstName||'')+' '+(o.lastName||'')).trim()) || o.displayName || o.name || 'User';
+
+    /* ---- ADMIN GATE ----
+       The dashboard now requires a REAL Firebase Auth session (a signed-in user
+       whose uid has a doc in /admins). The old gate only set a sessionStorage
+       flag, which left request.auth null — so the security rules denied every
+       read here and the login history never loaded. Nothing starts listening
+       until this gate passes. */
+    let booted = false;
+    onAuthStateChanged(auth, async user => {
+      if (!user){ sessionStorage.removeItem('rf_admin'); location.replace('auth.html'); return; }
+      let admin = false;
+      try { admin = await isAdminUid(user.uid); } catch(_){ admin = false; }
+      if (!admin){
+        sessionStorage.removeItem('rf_admin');
+        await signOut(auth);
+        location.replace('auth.html');
+        return;
+      }
+      sessionStorage.setItem('rf_admin','1');
+      const su = $('se-user'); if (su) su.value = user.email || user.uid;
+      if (!booted){ booted = true; boot(); }
+    });
+
+    /* A denied read still surfaces loudly rather than spinning forever. */
+    window.addEventListener('firestore-error', e => {
+      const d = e.detail || {};
+      const msg = d.denied
+        ? 'Blocked by Firestore security rules. Publish the firestore.rules file from the project root, then reload. Open the Firestore Check tab to see exactly which paths are denied.'
+        : ('Could not load: ' + (d.message || 'unknown error'));
+      ['logins','history-list','users-list'].forEach(id => {
+        const box = document.getElementById(id);
+        if (box && !box.dataset.loaded) box.innerHTML = '<div class="empty err">' + msg + '</div>';
+      });
+    });
+
+
+
+    /* ---- view switching ---- */
+    const TITLES = { overview:['Overview','Snapshot of Re-Fit accounts and access.'],
+      users:['Manage Users','Block, remove or review every Re-Fit member.'],
+      projects:['Project List','Control which projects appear on the selection screen.'],
+      history:['Login History','Every sign-in over the last 30 days.'],
+      security:['Security','Manage the administrator account for this dashboard.'],
+      fscheck:['Firestore Check','Test every database read and write against your live security rules.'] };
+    function show(view){
+      document.querySelectorAll('.navitem').forEach(b=>b.classList.toggle('active', b.dataset.view===view));
+      document.querySelectorAll('.view').forEach(v=>v.classList.remove('show'));
+      $('v-'+view).classList.add('show');
+      $('head-title').textContent = TITLES[view][0]; $('head-sub').textContent = TITLES[view][1];
+      if (view==='history') requestAnimationFrame(()=>{ try{ updateHistBar(); }catch(_){}});
+      if (view==='fscheck' && !fcMounted){ fcMounted = true; mountFirestoreCheck($('v-fscheck')); }
+    }
+    let fcMounted = false;
+    document.querySelectorAll('.navitem').forEach(b=>b.onclick=()=>show(b.dataset.view));
+    document.querySelectorAll('[data-jump]').forEach(b=>b.onclick=()=>show(b.dataset.jump));
+    $('logins-expand').onclick = () => show('history');
+
+    $('admin-out').onclick = async () => {
+      sessionStorage.removeItem('rf_admin');
+      try { await signOut(auth); } catch(_){}
+      location.replace('auth.html');
+    };
+
+    /* ---- confirm helper ---- */
+    function confirmBox(title, body, yesLabel){
+      return new Promise(res=>{
+        $('c-title').textContent=title; $('c-body').textContent=body; $('c-yes').textContent=yesLabel||'Confirm';
+        const ov=$('cov'); ov.classList.add('open');
+        const done=v=>{ ov.classList.remove('open'); $('c-yes').onclick=$('c-no').onclick=null; res(v); };
+        $('c-yes').onclick=()=>done(true); $('c-no').onclick=()=>done(false);
+        ov.onclick=e=>{ if(e.target===ov) done(false); };
+      });
+    }
+
+    /* ---- time ago ---- */
+    const ms = t => t?.toMillis ? t.toMillis() : (t?.seconds ? t.seconds*1000 : (typeof t==='number'?t:0));
+    function ago(t){ const d=ms(t); if(!d) return '—'; const s=(Date.now()-d)/1000;
+      if(s<60) return 'just now'; if(s<3600) return Math.floor(s/60)+'m ago';
+      if(s<86400) return Math.floor(s/3600)+'h ago'; if(s<604800) return Math.floor(s/86400)+'d ago';
+      return new Date(d).toLocaleDateString('en-GB',{day:'numeric',month:'short'}); }
+
+    /* ---- users + stats ---- */
+    const I = {
+      block:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><path d="m4.9 4.9 14.2 14.2"/></svg>',
+      unblock:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 12l2 2 4-4"/><circle cx="12" cy="12" r="10"/></svg>',
+      kick:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M18 6 6 18M6 6l12 12"/></svg>'
+    };
+    /* Nothing below touches Firestore until boot() runs — see the ADMIN GATE. */
+    function boot(){
+      (async()=>{ try{ const pr=await getProjects(); $('st-live').textContent = (pr||[]).filter(p=>p.available).length; }catch(e){} })();
+      purgeOldLogins();   /* drop any sign-in records older than a month */
+      startUsers();
+      startLogins();
+      startProjects();
+    }
+
+    function startUsers(){
+    listenUsers(users => {
+      $('st-total').textContent = users.length;
+      const active = users.filter(u => (Date.now()-ms(u.lastLoginAt)) < 86400000 && ms(u.lastLoginAt)>0).length;
+      $('st-active').textContent = active;
+      const box = $('users-list'); box.dataset.loaded = '1';
+      if (!users.length){ box.innerHTML = '<div class="empty">No registered users yet.</div>'; return; }
+      box.innerHTML = users.map(u => `
+        <div class="ucard" data-uid="${u.id}">
+          <div class="av">${av(u.avatar||'f1')}</div>
+          <div>
+            <div class="nm">${esc(fullName(u))}
+              <span class="badge ${u.blocked?'bl':'ok'}">${u.blocked?'Blocked':'Active'}</span></div>
+            <div class="rl">${esc(u.role||'No role set')}</div>
+          </div>
+          <div class="sp"></div>
+          <div class="uact">
+            <button class="ubtn warn" data-act="block">${u.blocked?I.unblock+' Unblock':I.block+' Block'}</button>
+            <button class="ubtn danger" data-act="kick">${I.kick} Kick Out</button>
+          </div>
+        </div>`).join('');
+      box.querySelectorAll('.ucard').forEach(card=>{
+        const uid=card.dataset.uid; const u=users.find(x=>x.id===uid);
+        card.querySelector('[data-act="block"]').onclick = async () => {
+          const blocking = !u.blocked;
+          const ok = await confirmBox(blocking?'Block this user?':'Unblock this user?',
+            blocking? `${fullName(u)} will be signed out and unable to access Re-Fit until unblocked.`
+                    : `${fullName(u)} will be able to sign in again.`,
+            blocking?'Block':'Unblock');
+          if(ok) try{ await setUserFlag(uid,{ blocked: blocking }); }catch(e){ alert('Action failed. Try again.'); }
+        };
+        card.querySelector('[data-act="kick"]').onclick = async () => {
+          const ok = await confirmBox('Kick out this user?',
+            `${fullName(u)} will be removed from Re-Fit and signed out immediately. This cannot be undone.`,'Kick Out');
+          if(ok) try{ await removeUserDoc(uid); }catch(e){ alert('Action failed. Try again.'); }
+        };
+      });
+    });
+
+    /* ---- recent logins (overview: latest 5) ---- */
+    }
+
+    function startLogins(){
+    listenRecentLogins(items => {
+      const box = $('logins'); box.dataset.loaded = '1';
+      const five = items.slice(0,5);
+      if (!five.length){ box.innerHTML = '<div class="empty">No sign-ins recorded yet.</div>'; return; }
+      box.innerHTML = five.map(l => `
+        <div class="login-row"><div class="av">${av(l.avatar||'f1')}</div>
+          <div><div class="nm">${esc(fullName(l))}</div><div class="rl">${esc(l.role||'—')}</div></div>
+          <div class="tm">${ago(l.at)}</div></div>`).join('');
+    }, 30);
+
+    /* ---- full login history (last 30 days) ---- */
+    function updateHistBar(){
+      const box = $('history-list'), bar = $('history-bar'), thumb = $('history-thumb');
+      if (!box || !bar || !thumb) return;
+      const sh = box.scrollHeight, ch = box.clientHeight;
+      if (sh <= ch + 4){ bar.classList.remove('show'); return; }
+      bar.classList.add('show');
+      const trackH = bar.clientHeight;
+      const th = Math.max(26, (ch/sh)*trackH);
+      const top = (box.scrollTop/(sh-ch))*(trackH-th);
+      thumb.style.height = th+'px';
+      thumb.style.top = top+'px';
+    }
+    (function(){ const box=$('history-list'); if(box){ box.addEventListener('scroll', updateHistBar); window.addEventListener('resize', updateHistBar); } })();
+    listenRecentLogins(items => {
+      const box = $('history-list'); box.dataset.loaded = '1';
+      if (!items.length){ box.innerHTML = '<div class="empty">No sign-ins recorded in the last 30 days.</div>'; requestAnimationFrame(updateHistBar); return; }
+      box.innerHTML = items.map(l => {
+        const d = ms(l.at);
+        const when = d ? new Date(d).toLocaleString('en-GB',{weekday:'short',day:'numeric',month:'short',hour:'2-digit',minute:'2-digit'}) : '—';
+        return `<div class="login-row"><div class="av">${av(l.avatar||'f1')}</div>
+          <div><div class="nm">${esc(fullName(l))}</div><div class="rl">${esc(l.role||'—')}</div></div>
+          <div class="tm"><div class="tm-ago">${ago(l.at)}</div><div class="tm-abs">${when}</div></div></div>`;
+      }).join('');
+      requestAnimationFrame(updateHistBar);
+    }, 30);
+    }
+
+    /* ---- projects ---- */
+    let projects = [];
+    let dragFrom = null;
+    function renderProjects(){
+      $('proj-list').innerHTML = projects.map((p,i)=>`
+        <div class="prow" data-i="${i}">
+          <span class="drag"><svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="9" cy="6" r="1"/><circle cx="15" cy="6" r="1"/><circle cx="9" cy="12" r="1"/><circle cx="15" cy="12" r="1"/><circle cx="9" cy="18" r="1"/><circle cx="15" cy="18" r="1"/></svg></span>
+          <input type="text" class="nmi" value="${esc(p.name||'')}" placeholder="Project name" data-f="name">
+          <input type="text" class="hri" value="${esc(p.href||'')}" placeholder="Link (e.g. index.moonshot.html)" data-f="href">
+          <button class="sw ${p.available?'on':''}" data-act="toggle" title="Available"></button>
+          <button class="iconbtn" data-act="del" title="Remove"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 6h18"/><path d="M8 6V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2"/><path d="M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6"/></svg></button>
+        </div>`).join('');
+      $('proj-list').querySelectorAll('.prow').forEach(row=>{
+        const i=+row.dataset.i;
+        row.querySelectorAll('input[data-f]').forEach(inp=> inp.oninput=()=>{ projects[i][inp.dataset.f]=inp.value; });
+        row.querySelector('[data-act="toggle"]').onclick=e=>{ projects[i].available=!projects[i].available; e.currentTarget.classList.toggle('on', projects[i].available); };
+        row.querySelector('[data-act="del"]').onclick=async()=>{
+          const nm=(projects[i].name||'').trim();
+          const ok=await confirmBox('Remove this project?',
+            `${nm? '“'+nm+'”' : 'This project'} will be removed from the list. This takes effect when you save the project list.`,'Remove');
+          if(ok){ projects.splice(i,1); renderProjects(); }
+        };
+        /* drag-to-reorder via the grip handle (row is only draggable while the grip is held) */
+        const grip = row.querySelector('.drag');
+        grip.addEventListener('mousedown', ()=> row.setAttribute('draggable','true'));
+        grip.addEventListener('mouseup',   ()=> row.removeAttribute('draggable'));
+        row.addEventListener('dragstart', e=>{ dragFrom=i; row.classList.add('dragging'); e.dataTransfer.effectAllowed='move'; try{ e.dataTransfer.setData('text/plain',String(i)); }catch(_){} });
+        row.addEventListener('dragend',   ()=>{ row.removeAttribute('draggable'); $('proj-list').querySelectorAll('.prow').forEach(r=>r.classList.remove('dragging','drop-above','drop-below')); });
+        row.addEventListener('dragover',  e=>{ e.preventDefault(); e.dataTransfer.dropEffect='move'; const before=(e.clientY - row.getBoundingClientRect().top) < row.offsetHeight/2; row.classList.toggle('drop-above', before); row.classList.toggle('drop-below', !before); });
+        row.addEventListener('dragleave', ()=> row.classList.remove('drop-above','drop-below'));
+        row.addEventListener('drop', e=>{
+          e.preventDefault();
+          let to=+row.dataset.i;
+          const before=(e.clientY - row.getBoundingClientRect().top) < row.offsetHeight/2;
+          if (!before) to++;
+          if (dragFrom!=null && dragFrom!==to){
+            const [moved]=projects.splice(dragFrom,1);
+            if (dragFrom < to) to--;
+            projects.splice(to,0,moved);
+            renderProjects();
+          }
+          dragFrom=null;
+        });
+      });
+    }
+    function startProjects(){
+      (async ()=>{ try{ projects = JSON.parse(JSON.stringify(await getProjects())); }catch(e){ projects=[]; } renderProjects(); })();
+    }
+    $('pj-add').onclick = () => { projects.push({ id:'p'+Date.now().toString(36), name:'', available:false, href:'' }); renderProjects(); };
+    $('pj-save').onclick = async () => {
+      const btn=$('pj-save'); btn.disabled=true; btn.innerHTML='<span class="spin"></span>Saving…';
+      const clean = projects.filter(p=>(p.name||'').trim()).map(p=>({ id:p.id||('p'+Math.random().toString(36).slice(2,7)), name:p.name.trim(), available:!!p.available, href:(p.href||'').trim() }));
+      try{ await saveProjects(clean); projects=JSON.parse(JSON.stringify(clean)); renderProjects();
+        const m=$('pj-msg'); m.className='msg okay show'; m.textContent='Project list saved. Changes are live on the selection screen.';
+        setTimeout(()=>m.classList.remove('show'),3200);
+      }catch(e){ const m=$('pj-msg'); m.className='msg err show'; m.textContent='Could not save. Check your connection and try again.'; }
+      btn.disabled=false; btn.textContent='Save project list';
+    };
+
+    /* ---- security ---- */
+    $('se-save').onclick = async () => {
+      const cur=$('se-cur').value, p1=$('se-pass').value, p2=$('se-pass2').value;
+      const m=$('se-msg'); const fail=t=>{ m.className='msg err show'; m.textContent=t; };
+      if(!cur) return fail('Enter your current password.');
+      if(p1.length<6) return fail('New password must be at least 6 characters.');
+      if(p1!==p2) return fail('The new passwords don’t match.');
+
+      const btn=$('se-save'); btn.disabled=true; btn.innerHTML='<span class="spin"></span>Updating…';
+      try{
+        await changeAdminPassword(cur, p1);
+        m.className='msg okay show';
+        m.textContent='Password updated. Use it the next time you sign in.';
+        $('se-cur').value=''; $('se-pass').value=''; $('se-pass2').value='';
+        setTimeout(()=>m.classList.remove('show'),3600);
+      }catch(e){
+        const code = e && e.code;
+        fail(code==='auth/wrong-password' || code==='auth/invalid-credential'
+          ? 'Your current password is incorrect.'
+          : (code==='auth/weak-password' ? 'That password is too weak.'
+          : 'Could not update the password. Try again.'));
+      }
+      btn.disabled=false; btn.textContent='Update password';
+    };
+  </script>
+</body>
+</html>

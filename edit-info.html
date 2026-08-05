@@ -1,0 +1,198 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Master Tools &middot; MoonShot</title>
+  <link rel="stylesheet" href="css/style.css" />
+</head>
+<body data-page="edit" data-title="Master Tools" data-subtitle="Tools to add and edit outlet data & timelines">
+  <div class="app">
+    <div id="sidebar-mount"></div>
+    <main class="main">
+      <div id="header-mount"></div>
+      <div class="content">
+        <div class="card">
+          <div class="card-head"><h2>Tools</h2></div>
+          <div class="tool-grid">
+            <div class="tool-card" id="t-add">
+              <div class="tool-card__icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M6 22V4a2 2 0 0 1 2-2h8a2 2 0 0 1 2 2v18Z"/><path d="M6 12H4a2 2 0 0 0-2 2v6a2 2 0 0 0 2 2h2"/><path d="M18 9h2a2 2 0 0 1 2 2v9a2 2 0 0 1-2 2h-2"/><path d="M10 6h4"/><path d="M10 10h4"/></svg></div>
+              <h4>Add New Outlet</h4><p title="Create a new outlet record with all its details.">Create a new outlet record with all its details.</p>
+            </div>
+            <div class="tool-card" id="t-editoutlet">
+              <div class="tool-card__icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M11 4H4a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2v-7"/><path d="M18.5 2.5a2.12 2.12 0 0 1 3 3L12 15l-4 1 1-4Z"/></svg></div>
+              <h4>Edit Outlet Info</h4><p title="Update the primary, RSM and supplier details of an outlet.">Update the primary, RSM and supplier details of an outlet.</p>
+            </div>
+            <div class="tool-card" id="t-createtl">
+              <div class="tool-card__icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 5v14"/><path d="M8 6h10"/><path d="M6 12h7"/><path d="M11 18h4"/><path d="M18 15v6"/><path d="M21 18h-6"/></svg></div>
+              <h4>Create Timeline</h4><p title="Build a critical path for an outlet that has none yet.">Build a critical path for an outlet that has none yet.</p>
+            </div>
+            <div class="tool-card" id="t-edittl">
+              <div class="tool-card__icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 5v14"/><path d="M8 6h10"/><path d="M6 12h9"/><path d="M11 18h7"/></svg></div>
+              <h4>Edit Timeline</h4><p title="Edit the tasks, dates and statuses of an existing timeline.">Edit the tasks, dates and statuses of an existing timeline.</p>
+            </div>
+            <div class="tool-card" id="t-exporttl">
+              <div class="tool-card__icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8Z"/><path d="M14 2v6h6"/><path d="M12 18v-6"/><path d="m9 15 3 3 3-3"/></svg></div>
+              <h4>Export Timeline</h4><p title="Download an outlet's critical path as a formatted Excel file.">Download an outlet's critical path as a formatted Excel file.</p>
+            </div>
+            <div class="tool-card" id="t-categories">
+              <div class="tool-card__icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="3" width="7" height="7" rx="1.5"/><rect x="14" y="3" width="7" height="7" rx="1.5"/><rect x="3" y="14" width="7" height="7" rx="1.5"/><path d="M17.5 14v7M14 17.5h7"/></svg></div>
+              <h4>Edit Work Type/Supplier</h4><p title="Edit work types and assign suppliers to each category.">Edit work types and assign suppliers to each category.</p>
+            </div>
+            <div class="tool-card" id="t-delete">
+              <div class="tool-card__icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 6h18"/><path d="M8 6V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2"/><path d="M19 6l-1 14a2 2 0 0 1-2 2H8a2 2 0 0 1-2-2L5 6"/><path d="M10 11v6M14 11v6"/></svg></div>
+              <h4>Delete Outlets</h4><p title="Select and permanently remove one or more outlets and their timelines.">Select and permanently remove one or more outlets and their timelines.</p>
+            </div>
+          </div>
+        </div>
+      </div>
+    </main>
+  </div>
+
+  <!-- pick outlet popup -->
+  <div class="modal-overlay" id="pick-overlay">
+    <div class="modal" style="max-width:560px;">
+      <div class="modal__header">
+        <div><h3 id="pick-title">Select an outlet</h3><p id="pick-sub"></p></div>
+        <button class="modal__close" id="pick-close"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M18 6 6 18M6 6l12 12"/></svg></button>
+      </div>
+      <div class="modal__body" id="pick-body"></div>
+    </div>
+  </div>
+
+  <!-- multi-export selection popup -->
+  <div class="modal-overlay" id="mx-overlay">
+    <div class="modal" style="max-width:560px;">
+      <div class="modal__header">
+        <div><h3>Export Timelines</h3><p>Select the outlets whose critical paths you want to export</p></div>
+        <button class="modal__close" id="mx-close"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M18 6 6 18M6 6l12 12"/></svg></button>
+      </div>
+      <div class="modal__body" id="mx-body"></div>
+      <div class="modal__footer">
+        <button class="btn btn--ghost" id="mx-cancel" style="border-radius:999px;">Cancel</button>
+        <button class="btn btn--primary" id="mx-export" style="border-radius:999px;" disabled>Export Selected</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- multi-delete selection popup -->
+  <div class="modal-overlay" id="dx-overlay">
+    <div class="modal" style="max-width:560px;">
+      <div class="modal__header">
+        <div><h3>Delete Outlets</h3><p>Select the outlets you want to permanently remove</p></div>
+        <button class="modal__close" id="dx-close"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M18 6 6 18M6 6l12 12"/></svg></button>
+      </div>
+      <div class="modal__body" id="dx-body"></div>
+      <div class="modal__footer">
+        <button class="btn btn--ghost" id="dx-cancel" style="border-radius:999px;">Cancel</button>
+        <button class="btn btn--primary" id="dx-delete" style="border-radius:999px;background:#c0392b;border-color:#c0392b;" disabled>Delete Selected</button>
+      </div>
+    </div>
+  </div>
+
+  <script src="js/layout.js"></script>
+  <script src="js/dialog.js"></script>
+  <script type="module">
+    import './js/outlet-form.js';
+    import './js/timeline-editor.js';
+    import './js/export.js';
+    import './js/category-tool.js';
+    import { listenOutlets, listenAllTasks, deleteOutletDeep } from './js/db.js';
+
+    let outlets = [], withTasks = new Set();
+    listenOutlets(list => outlets = list);
+    listenAllTasks(all => { withTasks = new Set(); all.forEach(t => withTasks.add(t.outletRef)); });
+
+    const pOverlay = document.getElementById('pick-overlay');
+    document.getElementById('pick-close').onclick = () => pOverlay.classList.remove('open');
+    pOverlay.onclick = e => { if (e.target === pOverlay) pOverlay.classList.remove('open'); };
+
+    function pickOutlet(title, sub, filterFn, onPick){
+      document.getElementById('pick-title').textContent = title;
+      document.getElementById('pick-sub').textContent = sub;
+      const list = outlets.filter(filterFn);
+      const body = document.getElementById('pick-body');
+      body.innerHTML = list.length
+        ? list.map(o => `<div class="pick-row" data-id="${o.id}"><div class="avatar">${(o.code||o.name||'?')[0]}</div><div><div style="font-weight:600;">${o.name}</div><div style="font-size:11.5px;color:var(--text-muted);">${o.code||'—'} · Tranche ${o.tranche||'-'}</div></div></div>`).join('')
+        : '<div style="text-align:center;color:var(--text-muted);padding:30px;font-size:13px;">No matching outlets.</div>';
+      body.querySelectorAll('.pick-row').forEach(r => r.onclick = () => { pOverlay.classList.remove('open'); onPick(r.dataset.id); });
+      pOverlay.classList.add('open');
+    }
+
+    document.getElementById('t-add').onclick = () => window.openOutletForm(null);
+    document.getElementById('t-categories').onclick = () => window.openCategoryTool();
+    document.getElementById('t-editoutlet').onclick = () => pickOutlet('Edit Outlet Info', 'Choose an outlet to edit', () => true, id => window.openOutletForm(id));
+    document.getElementById('t-createtl').onclick = () => pickOutlet('Create Timeline', 'Choose an outlet without a timeline', o => !withTasks.has(o.id), id => window.openTimelineEditor(id, 'create'));
+    document.getElementById('t-edittl').onclick = () => pickOutlet('Edit Timeline', 'Choose an outlet that has a timeline', o => withTasks.has(o.id), id => window.openTimelineEditor(id, 'edit'));
+
+    /* ---- multi-export ---- */
+    const mxOverlay = document.getElementById('mx-overlay');
+    const mxSel = new Set();
+    document.getElementById('mx-close').onclick = () => mxOverlay.classList.remove('open');
+    document.getElementById('mx-cancel').onclick = () => mxOverlay.classList.remove('open');
+    mxOverlay.onclick = e => { if (e.target === mxOverlay) mxOverlay.classList.remove('open'); };
+
+    const TICK = '<svg viewBox="0 0 24 24" width="13" height="13" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><polyline points="20 6 9 17 4 12"/></svg>';
+    document.getElementById('t-exporttl').onclick = () => {
+      mxSel.clear();
+      const list = outlets.filter(o => withTasks.has(o.id));
+      const body = document.getElementById('mx-body');
+      body.innerHTML = list.length
+        ? list.map(o => `<div class="pick-check" data-id="${o.id}"><div class="tick"></div><div><div style="font-weight:600;">${o.name}</div><div style="font-size:11.5px;color:var(--text-muted);">${o.code||'—'} · Tranche ${o.tranche||'-'}</div></div></div>`).join('')
+        : '<div style="text-align:center;color:var(--text-muted);padding:30px;font-size:13px;">No outlets with timelines yet.</div>';
+      body.querySelectorAll('.pick-check').forEach(r => r.onclick = () => {
+        const id = r.dataset.id;
+        if (mxSel.has(id)) { mxSel.delete(id); r.classList.remove('sel'); r.querySelector('.tick').innerHTML=''; }
+        else { mxSel.add(id); r.classList.add('sel'); r.querySelector('.tick').innerHTML=TICK; }
+        document.getElementById('mx-export').disabled = mxSel.size === 0;
+      });
+      document.getElementById('mx-export').disabled = true;
+      mxOverlay.classList.add('open');
+    };
+    document.getElementById('mx-export').onclick = async () => {
+      const ids = [...mxSel];
+      mxOverlay.classList.remove('open');
+      const fmt = await window.chooseExportFormat();
+      if (!fmt) return;
+      for (const id of ids) { await window.exportOutletTimeline(id, fmt); await new Promise(r => setTimeout(r, 700)); }
+    };
+
+    /* ---- multi-delete ---- */
+    const dxOverlay = document.getElementById('dx-overlay');
+    const dxSel = new Set();
+    document.getElementById('dx-close').onclick = () => dxOverlay.classList.remove('open');
+    document.getElementById('dx-cancel').onclick = () => dxOverlay.classList.remove('open');
+    dxOverlay.onclick = e => { if (e.target === dxOverlay) dxOverlay.classList.remove('open'); };
+
+    document.getElementById('t-delete').onclick = () => {
+      dxSel.clear();
+      const body = document.getElementById('dx-body');
+      body.innerHTML = outlets.length
+        ? outlets.map(o => `<div class="pick-check" data-id="${o.id}"><div class="tick"></div><div><div style="font-weight:600;">${o.name}</div><div style="font-size:11.5px;color:var(--text-muted);">${o.code||'—'} · Tranche ${o.tranche||'-'}</div></div></div>`).join('')
+        : '<div style="text-align:center;color:var(--text-muted);padding:30px;font-size:13px;">No outlets to delete.</div>';
+      body.querySelectorAll('.pick-check').forEach(r => r.onclick = () => {
+        const id = r.dataset.id;
+        if (dxSel.has(id)) { dxSel.delete(id); r.classList.remove('sel'); r.querySelector('.tick').innerHTML=''; }
+        else { dxSel.add(id); r.classList.add('sel'); r.querySelector('.tick').innerHTML=TICK; }
+        document.getElementById('dx-delete').disabled = dxSel.size === 0;
+      });
+      document.getElementById('dx-delete').disabled = true;
+      dxOverlay.classList.add('open');
+    };
+    document.getElementById('dx-delete').onclick = async () => {
+      const ids = [...dxSel];
+      if (!ids.length) return;
+      const names = ids.map(id => (outlets.find(o => o.id === id)||{}).name).filter(Boolean);
+      const ok = await window.uiConfirm(
+        `This will permanently remove ${names.length<=4 ? names.join(', ') : ids.length+' outlets'} and all of their timeline tasks. This cannot be undone.`,
+        { type:'danger', title:`Delete ${ids.length} outlet${ids.length>1?'s':''}?`, confirmText:'Delete' }
+      );
+      if (!ok) return;
+      dxOverlay.classList.remove('open');
+      for (const id of ids) { try { await deleteOutletDeep(id); } catch(e){ console.error('delete failed', id, e); } }
+      document.getElementById('dx-delete').disabled = true;
+      await window.uiAlert(`${ids.length} outlet${ids.length>1?'s':''} deleted.`, { type:'success' });
+    };
+  </script>
+</body>
+</html>
